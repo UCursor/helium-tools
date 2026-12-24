@@ -143,6 +143,11 @@ button, input, select { font: inherit; color: var(--ink); }
   opacity: 0;
   transition: opacity .25s ease;
 }
+.btn-heatmap .hm-canvas canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
 .btn-heatmap-hover:hover:not(:disabled) .hm-canvas { opacity: 1; }
 .btn-heatmap-pulse.hm-active .hm-canvas { opacity: 1; }
 .btn-heatmap-pulse.hm-active {
@@ -1151,32 +1156,6 @@ header {
               <input id="jsonIn" type="file" accept=".json,application/json" hidden />
             </div>
           </div>
-
-          <div class="sec">
-            <div class="sec-title"><span>Licenses</span></div>
-            <p class="hint" style="margin:0;line-height:1.5">
-              <strong>Helium Tools</strong> — <a href="https://github.com/UCursor/helium-tools/blob/main/LICENSE" target="_blank" rel="noopener" style="color:#fff">MIT License</a> © 2026 UCursor.<br />
-              <strong>Paper Shaders</strong> — <a href="http://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener" style="color:#fff">Apache License 2.0</a>.
-            </p>
-            <details style="font-size:11px;color:var(--muted)">
-              <summary style="cursor:pointer;color:var(--ink2);user-select:none">View Apache 2.0 notice</summary>
-              <pre style="white-space:pre-wrap;font-family:'JetBrains Mono',monospace;font-size:9.5px;line-height:1.4;max-height:180px;overflow:auto;padding:8px;margin:6px 0 0;border-radius:6px;background:rgba(255,255,255,.04);color:var(--ink2)">Apache License
-Version 2.0, January 2004
-http://www.apache.org/licenses/
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.</pre>
-            </details>
-          </div>
         </div>
       </div>
 
@@ -1218,6 +1197,7 @@ limitations under the License.</pre>
             <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
           </div>
         </div>
+        <a href="https://github.com/UCursor/helium-tools" target="_blank" rel="noopener" class="btn btn-ghost btn-xs" style="width:100%;justify-content:center;color:var(--muted);margin-top:2px">MIT License · GitHub</a>
       </div>
     </aside>
   </main>
@@ -2563,13 +2543,24 @@ limitations under the License.</pre>
   (async () => {
     try {
       const mod = await import('https://esm.sh/@paper-design/shaders');
-      const { ShaderMount, heatmapFragmentShader, getShaderColorFromString, getShaderNoiseTexture } = mod;
-      if (!ShaderMount || !heatmapFragmentShader) return;
+      const { ShaderMount, heatmapFragmentShader, toProcessedHeatmap, getShaderColorFromString, getShaderNoiseTexture } = mod;
+      if (!ShaderMount || !heatmapFragmentShader || !toProcessedHeatmap) return;
 
+      const diamondFallback = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><polygon points="100,14 186,100 100,186 14,100" fill="#ffffff"/></svg>');
+      let processedUrl;
+      try {
+        const res = await toProcessedHeatmap('https://shaders.paper.design/images/logos/diamond.svg');
+        processedUrl = URL.createObjectURL(res.blob);
+      } catch {
+        const res = await toProcessedHeatmap(diamondFallback);
+        processedUrl = URL.createObjectURL(res.blob);
+      }
+
+      const colorVecs = ['#324ac3', '#335efa', '#3265e7', '#6bb0ff', '#ffffff', '#575fff', '#ffffff'].map(getShaderColorFromString);
       const makeUniforms = () => ({
-        u_image: 'https://shaders.paper.design/images/logos/diamond.svg',
+        u_image: processedUrl,
         u_colorBack: getShaderColorFromString('#000000'),
-        u_colors: ['#324ac3', '#335efa', '#3265e7', '#6bb0ff', '#ffffff', '#575fff', '#ffffff'].map(getShaderColorFromString),
+        u_colors: colorVecs,
         u_colorsCount: 7,
         u_angle: 0,
         u_noise: 0,
@@ -2585,13 +2576,11 @@ limitations under the License.</pre>
 
       const mountButtonShader = (el, initialSpeed) => {
         if (!el) return null;
-        const c = document.createElement('canvas');
-        c.className = 'hm-canvas';
-        el.prepend(c);
-        return new ShaderMount(c, heatmapFragmentShader, makeUniforms(), {
-          alpha: true,
-          premultipliedAlpha: true
-        }, initialSpeed);
+        const holder = document.createElement('span');
+        holder.className = 'hm-canvas';
+        holder.setAttribute('aria-hidden', 'true');
+        el.prepend(holder);
+        return new ShaderMount(holder, heatmapFragmentShader, makeUniforms(), undefined, initialSpeed);
       };
 
       const expBtn = $('goExport');
@@ -2612,6 +2601,7 @@ limitations under the License.</pre>
             upBtn.classList.remove('hm-active');
           }, 1400);
         };
+        triggerPulse();
         setInterval(triggerPulse, 5000);
       }
     } catch {
