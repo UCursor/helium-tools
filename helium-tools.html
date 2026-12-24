@@ -2548,16 +2548,11 @@ header {
       const { ShaderMount, heatmapFragmentShader, toProcessedHeatmap, getShaderColorFromString, ShaderFitOptions } = mod;
       if (!ShaderMount || !heatmapFragmentShader || !toProcessedHeatmap) return;
 
-      // toProcessedHeatmap expects a dark silhouette on white background
-      const diamondSvg = 'data:image/svg+xml,' + encodeURIComponent(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><polygon points="100,14 186,100 100,186 14,100" fill="#000000"/></svg>'
+      // Use a rounded-rect button silhouette so the heatmap wraps the button itself (not a diamond/cube)
+      const buttonSvg = 'data:image/svg+xml,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="100" viewBox="0 0 240 100"><rect x="24" y="18" width="192" height="64" rx="18" fill="#000000"/></svg>'
       );
-      let processedBlob;
-      try {
-        processedBlob = (await toProcessedHeatmap('https://shaders.paper.design/images/logos/diamond.svg')).blob;
-      } catch {
-        processedBlob = (await toProcessedHeatmap(diamondSvg)).blob;
-      }
+      const processedBlob = (await toProcessedHeatmap(buttonSvg)).blob;
 
       // ShaderMount REQUIRES an HTMLImageElement for u_image so it uploads the WebGL2 texture & sets u_imageAspectRatio
       const processedImg = new Image();
