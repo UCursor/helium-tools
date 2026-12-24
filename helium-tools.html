@@ -92,24 +92,26 @@ button, input, select { font: inherit; color: var(--ink); }
 .btn-primary { background: #fff; color: #000; font-weight: 650; }
 .btn-primary:hover:not(:disabled) { background: #e5e5e5; }
 
-/* Paper Shaders Heatmap effect (#324ac3,#335efa,#3265e7,#6bb0ff,#ffffff,#575fff,#ffffff on #000000) */
+/* Paper Shaders Heatmap effect (#112069,#1f3ca3,#3265e7,#6b93ff,#7ac6ff,#ffffff,#3358eb on #000000) */
 .btn-heatmap {
   position: relative;
   overflow: hidden;
   isolation: isolate;
 }
+.btn-heatmap.hm-webgl::before { display: none; }
 .btn-heatmap::before {
   content: "";
   position: absolute;
   inset: -40%;
   z-index: -1;
   background:
-    radial-gradient(circle at 22% 35%, #324ac3 0%, transparent 48%),
-    radial-gradient(circle at 75% 30%, #335efa 0%, transparent 46%),
+    radial-gradient(circle at 22% 35%, #112069 0%, transparent 48%),
+    radial-gradient(circle at 75% 30%, #1f3ca3 0%, transparent 46%),
     radial-gradient(circle at 48% 82%, #3265e7 0%, transparent 50%),
-    radial-gradient(circle at 68% 68%, #6bb0ff 0%, transparent 42%),
-    radial-gradient(circle at 30% 60%, #575fff 0%, transparent 44%),
-    radial-gradient(circle at 52% 46%, rgba(255,255,255,.92) 0%, transparent 32%),
+    radial-gradient(circle at 68% 68%, #6b93ff 0%, transparent 42%),
+    radial-gradient(circle at 30% 60%, #7ac6ff 0%, transparent 44%),
+    radial-gradient(circle at 58% 36%, #3358eb 0%, transparent 46%),
+    radial-gradient(circle at 52% 46%, rgba(255,255,255,.92) 0%, transparent 30%),
     #000000;
   background-size: 135% 135%;
   filter: blur(8px) saturate(1.15);
@@ -2539,39 +2541,55 @@ header {
 
   requestAnimationFrame(tick);
 
-  // --- Real Paper Shaders WebGL Heatmap (https://shaders.paper.design/heatmap) ---
+  // --- Real Paper Shaders WebGL2 Heatmap (https://shaders.paper.design/heatmap) ---
   (async () => {
     try {
-      const mod = await import('https://esm.sh/@paper-design/shaders');
-      const { ShaderMount, heatmapFragmentShader, toProcessedHeatmap, getShaderColorFromString, getShaderNoiseTexture } = mod;
+      const mod = await import('https://cdn.jsdelivr.net/npm/@paper-design/shaders/+esm');
+      const { ShaderMount, heatmapFragmentShader, toProcessedHeatmap, getShaderColorFromString, ShaderFitOptions } = mod;
       if (!ShaderMount || !heatmapFragmentShader || !toProcessedHeatmap) return;
 
-      const diamondFallback = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><polygon points="100,14 186,100 100,186 14,100" fill="#ffffff"/></svg>');
-      let processedUrl;
+      // toProcessedHeatmap expects a dark silhouette on white background
+      const diamondSvg = 'data:image/svg+xml,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><polygon points="100,14 186,100 100,186 14,100" fill="#000000"/></svg>'
+      );
+      let processedBlob;
       try {
-        const res = await toProcessedHeatmap('https://shaders.paper.design/images/logos/diamond.svg');
-        processedUrl = URL.createObjectURL(res.blob);
+        processedBlob = (await toProcessedHeatmap('https://shaders.paper.design/images/logos/diamond.svg')).blob;
       } catch {
-        const res = await toProcessedHeatmap(diamondFallback);
-        processedUrl = URL.createObjectURL(res.blob);
+        processedBlob = (await toProcessedHeatmap(diamondSvg)).blob;
       }
 
-      const colorVecs = ['#324ac3', '#335efa', '#3265e7', '#6bb0ff', '#ffffff', '#575fff', '#ffffff'].map(getShaderColorFromString);
+      // ShaderMount REQUIRES an HTMLImageElement for u_image so it uploads the WebGL2 texture & sets u_imageAspectRatio
+      const processedImg = new Image();
+      processedImg.crossOrigin = 'anonymous';
+      processedImg.src = URL.createObjectURL(processedBlob);
+      await new Promise((resolve, reject) => {
+        processedImg.onload = resolve;
+        processedImg.onerror = reject;
+      });
+
+      const colorVecs = ['#112069', '#1f3ca3', '#3265e7', '#6b93ff', '#7ac6ff', '#ffffff', '#3358eb']
+        .map(getShaderColorFromString);
+
       const makeUniforms = () => ({
-        u_image: processedUrl,
+        u_image: processedImg,
         u_colorBack: getShaderColorFromString('#000000'),
         u_colors: colorVecs,
-        u_colorsCount: 7,
+        u_colorsCount: colorVecs.length,
         u_angle: 0,
         u_noise: 0,
         u_innerGlow: 0.5,
         u_outerGlow: 0.5,
         u_contour: 0.5,
+        u_fit: ShaderFitOptions.cover,
         u_scale: 0.75,
         u_rotation: 0,
         u_offsetX: 0,
         u_offsetY: 0,
-        u_noiseTexture: typeof getShaderNoiseTexture === 'function' ? getShaderNoiseTexture() : undefined
+        u_originX: 0.5,
+        u_originY: 0.5,
+        u_worldWidth: 0,
+        u_worldHeight: 0
       });
 
       const mountButtonShader = (el, initialSpeed) => {
@@ -2580,7 +2598,9 @@ header {
         holder.className = 'hm-canvas';
         holder.setAttribute('aria-hidden', 'true');
         el.prepend(holder);
-        return new ShaderMount(holder, heatmapFragmentShader, makeUniforms(), undefined, initialSpeed);
+        const mount = new ShaderMount(holder, heatmapFragmentShader, makeUniforms(), { alpha: true }, initialSpeed);
+        el.classList.add('hm-webgl');
+        return mount;
       };
 
       const expBtn = $('goExport');
@@ -2599,13 +2619,13 @@ header {
           setTimeout(() => {
             upMount.setSpeed(0);
             upBtn.classList.remove('hm-active');
-          }, 1400);
+          }, 1500);
         };
         triggerPulse();
         setInterval(triggerPulse, 5000);
       }
-    } catch {
-      // Keeps the built-in CSS heatmap fallback automatically if offline or blocked.
+    } catch (err) {
+      console.warn('Paper Heatmap WebGL fallback:', err);
     }
   })();
 })();
