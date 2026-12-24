@@ -85,7 +85,7 @@ export const STYLES: StyleDef[] = [
   }),
   text('paper-cutout', 'Paper Cutout', 'Editorial', {
     fontWeight: 800,
-    fill: '#f3ead3',
+    fill: '#3e3528',
     shadow: { color: 'rgba(70,56,40,.45)', blur: 0, offsetY: 4 },
     background: { color: '#e6d4ad', padding: 9, skew: -2 },
     letterSpacingEm: 0.02,

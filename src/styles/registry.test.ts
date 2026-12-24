@@ -84,6 +84,10 @@ describe('caption style registry', () => {
     }
   });
 
+  it('uses dark ink for the paper cutout canvas fill', () => {
+    expect(getStyle('paper-cutout').canvas.fill).toBe('#3e3528');
+  });
+
   it('falls back unknown ids to normal', () => {
     expect(getStyle('nope')).toBe(getStyle('normal'));
   });
