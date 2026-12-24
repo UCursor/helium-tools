@@ -874,6 +874,7 @@ header {
     </div>
     <div class="h-right">
       <button id="hdrUpload" class="btn btn-ghost" title="Upload video"><svg class="ico sm" viewBox="0 0 24 24"><path d="M12 15V4"/><path d="m8 8 4-4 4 4"/><path d="M5 18h14"/></svg>Upload</button>
+      <button id="hdrCopy" class="btn btn-ghost btn-icon" title="Copy raw captions"><svg class="ico sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
       <button id="undoBtn" class="btn btn-ghost btn-icon" title="Undo (Ctrl+Z)" disabled><svg class="ico" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
       <button id="redoBtn" class="btn btn-ghost btn-icon" title="Redo (Ctrl+Shift+Z)" disabled><svg class="ico" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
       <button id="goExport" class="btn btn-primary btn-heatmap btn-heatmap-hover"><svg class="ico sm" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 11 5 5 5-5"/><path d="M5 19h14"/></svg>Export</button>
@@ -2140,6 +2141,21 @@ limitations under the License.</pre>
   });
   $('goExport').onclick = () => document.querySelector('.tabs button[data-tab="export"]').click();
   $('hdrUpload').onclick = () => $('file').click();
+  $('hdrCopy').onclick = async () => {
+    const raw = state.words.map(w => w.t).join(' ').trim();
+    if (!raw) { toast('No captions to copy', true); return; }
+    try {
+      await navigator.clipboard.writeText(raw);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = raw;
+      document.body.append(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    toast('Copied captions');
+  };
   $('openLicenses').onclick = () => $('licenseModal').showModal();
   $('closeLicenses').onclick = () => $('licenseModal').close();
   $('licenseModal').addEventListener('click', (e) => { if (e.target === $('licenseModal')) $('licenseModal').close(); });
