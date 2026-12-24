@@ -99,6 +99,14 @@ button, input, select { font: inherit; color: var(--ink); }
   isolation: isolate;
 }
 .btn-heatmap.hm-webgl::before { display: none; }
+.btn-heatmap.hm-webgl.btn-heatmap-pulse { animation: none; }
+.btn-heatmap.hm-webgl.hm-active,
+.btn-heatmap.hm-webgl.btn-heatmap-hover:hover:not(:disabled) {
+  background: #000000;
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0,0,0,.65);
+  box-shadow: inset 0 0 12px rgba(107,147,255,.55), 0 0 18px rgba(50,101,231,.55);
+}
 .btn-heatmap::before {
   content: "";
   position: absolute;
@@ -2548,9 +2556,9 @@ header {
       const { ShaderMount, heatmapFragmentShader, toProcessedHeatmap, getShaderColorFromString, ShaderFitOptions } = mod;
       if (!ShaderMount || !heatmapFragmentShader || !toProcessedHeatmap) return;
 
-      // Use a rounded-rect button silhouette so the heatmap wraps the button itself (not a diamond/cube)
+      // Full-bleed rounded-rect silhouette so the heatmap fills the entire button edge-to-edge
       const buttonSvg = 'data:image/svg+xml,' + encodeURIComponent(
-        '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="100" viewBox="0 0 240 100"><rect x="24" y="18" width="192" height="64" rx="18" fill="#000000"/></svg>'
+        '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="80" viewBox="0 0 240 80"><rect x="0" y="0" width="240" height="80" rx="20" fill="#000000"/></svg>'
       );
       const processedBlob = (await toProcessedHeatmap(buttonSvg)).blob;
 
@@ -2577,7 +2585,7 @@ header {
         u_outerGlow: 0.5,
         u_contour: 0.5,
         u_fit: ShaderFitOptions.cover,
-        u_scale: 0.75,
+        u_scale: 1.55,
         u_rotation: 0,
         u_offsetX: 0,
         u_offsetY: 0,
