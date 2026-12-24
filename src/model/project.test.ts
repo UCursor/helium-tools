@@ -183,6 +183,16 @@ describe('resolveStyleId', () => {
     const word = makeWord({ text: 'hello' });
     expect(resolveStyleId(word, null, project)).toBe('normal');
   });
+
+  it('ignores a stale trigger:true flag when the current text is not a trigger', () => {
+    const word = makeWord({ text: 'hello', trigger: true });
+    expect(resolveStyleId(word, null, project)).toBe('normal');
+  });
+
+  it('derives special style from current text even when the cached flag is false', () => {
+    const word = makeWord({ text: 'murdered', trigger: false });
+    expect(resolveStyleId(word, null, project)).toBe('warning-red');
+  });
 });
 
 describe('createProject', () => {

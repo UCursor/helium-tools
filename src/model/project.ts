@@ -98,9 +98,8 @@ export function resolveStyleId(
 ): string {
   if (word.styleId !== null && word.styleId !== undefined) return word.styleId;
   if (caption?.styleId !== null && caption?.styleId !== undefined) return caption.styleId;
-  // `trigger` on the word is a cached derivation; recomputing from the
-  // project's (user-editable) list keeps freshly transcribed words —
-  // whose flag starts false — correct too.
-  const trigger = word.trigger || isTrigger(word, project.triggerWords);
+  // Derive solely from current text vs the project's (user-editable)
+  // trigger list; the cached `word.trigger` flag may be stale after edits.
+  const trigger = isTrigger(word, project.triggerWords);
   return trigger ? project.specialStyleId : project.defaultStyleId;
 }
