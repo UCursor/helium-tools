@@ -608,6 +608,15 @@ dialog form {
   font-size: 11px;
 }
 
+.style-preview {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 1.2;
+}
+
 .style-button.is-active {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 2px rgb(255 59 48 / 10%);

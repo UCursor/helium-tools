@@ -7,6 +7,7 @@ import {
   newId,
   normalizeWordText,
   resolveStyleId,
+  sortWordsByTime,
 } from './project.ts';
 import type { Project, Word } from './types.ts';
 
@@ -149,6 +150,18 @@ describe('groupWords', () => {
 
   it('returns no captions for an empty transcript', () => {
     expect(groupWords([], 2)).toEqual([]);
+  });
+});
+
+describe('sortWordsByTime', () => {
+  it('orders manual, live, and nudged words without mutating the original array', () => {
+    const late = makeWord({ id: 'late', start: 5, end: 5.5 });
+    const early = makeWord({ id: 'early', start: 1, end: 1.5 });
+    const middle = makeWord({ id: 'middle', start: 3, end: 3.5 });
+    const original = [late, early, middle];
+
+    expect(sortWordsByTime(original).map((word) => word.id)).toEqual(['early', 'middle', 'late']);
+    expect(original.map((word) => word.id)).toEqual(['late', 'early', 'middle']);
   });
 });
 

@@ -76,7 +76,11 @@ export function mountInspector(el: HTMLElement, store: Store<AppState>): void {
       button.type = 'button';
       button.className = `style-button ${style.cssClass}`;
       button.dataset.styleId = style.id;
-      button.textContent = style.name;
+      button.setAttribute('aria-label', style.name);
+      const preview = document.createElement('span');
+      preview.className = 'style-preview';
+      preview.textContent = 'murder';
+      button.append(preview);
       if (currentStyle === style.id) button.classList.add('is-active');
       button.addEventListener('click', () => {
         const current = store.get();

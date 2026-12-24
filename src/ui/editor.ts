@@ -1,4 +1,4 @@
-import { groupWords, newId } from '../model/project.ts';
+import { groupWords, newId, sortWordsByTime } from '../model/project.ts';
 import type { Word } from '../model/types.ts';
 import type { AppState, Store } from '../state.ts';
 
@@ -52,7 +52,7 @@ export function mountEditor(
         trigger: false,
       };
       store.set({
-        project: { ...current.project, words: [...current.project.words, word] },
+        project: { ...current.project, words: sortWordsByTime([...current.project.words, word]) },
         selectedWordId: word.id,
       });
     });
@@ -87,7 +87,7 @@ export function mountEditor(
         trigger: false,
       };
       store.set({
-        project: { ...current.project, words: [...current.project.words, word] },
+        project: { ...current.project, words: sortWordsByTime([...current.project.words, word]) },
         selectedWordId: word.id,
         selectedCaptionId: null,
       });
@@ -124,8 +124,7 @@ export function mountEditor(
           store.set({ selectedWordId: word.id, selectedCaptionId: caption.wordIds[0] ?? null });
           callbacks.seekTo?.(word.start);
         });
-        chip.addEventListener('dblclick', (event) => {
-          event.stopPropagation();
+        const beginEdit = () => {
           const input = document.createElement('input');
           input.className = 'word-edit';
           input.value = word.text;
@@ -147,6 +146,17 @@ export function mountEditor(
             }
           });
           input.addEventListener('blur', () => finish(true));
+        };
+        chip.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            event.stopPropagation();
+            beginEdit();
+          }
+        });
+        chip.addEventListener('dblclick', (event) => {
+          event.stopPropagation();
+          beginEdit();
         });
         line.append(chip);
       }
@@ -175,7 +185,7 @@ export function mountEditor(
           trigger: false,
         };
         store.set({
-          project: { ...current.project, words: [...current.project.words, sound] },
+          project: { ...current.project, words: sortWordsByTime([...current.project.words, sound]) },
           suggestions: current.suggestions.filter((item) => item !== suggestion),
           selectedWordId: sound.id,
         });
@@ -216,11 +226,11 @@ export function mountEditor(
       store.set({
         project: {
           ...state.project,
-          words: state.project.words.map((word) =>
+          words: sortWordsByTime(state.project.words.map((word) =>
             word.id === state.selectedWordId
               ? { ...word, start: Math.max(0, word.start + delta / 1000), end: Math.max(0, word.end + delta / 1000) }
               : word,
-          ),
+          )),
         },
       });
     }

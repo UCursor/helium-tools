@@ -55,6 +55,13 @@ export function isTrigger(word: Word | string, triggers: readonly string[]): boo
   return triggers.some((trigger) => normalizeWordText(trigger) === normalized);
 }
 
+export function sortWordsByTime(words: readonly Word[]): Word[] {
+  return [...words].sort((a, b) => {
+    const startDelta = a.start - b.start;
+    return startDelta !== 0 ? startDelta : a.end - b.end;
+  });
+}
+
 function clampPerCaption(perCaption: number): number {
   if (!Number.isFinite(perCaption)) return 2;
   return Math.min(9, Math.max(1, Math.trunc(perCaption)));
@@ -64,6 +71,7 @@ export function groupWords(words: readonly Word[], perCaption: number): Caption[
   const size = clampPerCaption(perCaption);
   const captions: Caption[] = [];
   let bucket: Word[] = [];
+  const orderedWords = sortWordsByTime(words);
 
   const flush = () => {
     if (bucket.length === 0) return;
@@ -77,7 +85,7 @@ export function groupWords(words: readonly Word[], perCaption: number): Caption[
     bucket = [];
   };
 
-  for (const word of words) {
+  for (const word of orderedWords) {
     if (word.kind === 'sound') {
       flush();
       bucket = [word];

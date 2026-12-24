@@ -200,11 +200,11 @@ describe('buildCaptionDescriptor', () => {
   });
 
   it('layers special-scope then per-word font overrides over the project font', () => {
+    const plain = makeWord({ text: 'the' });
     const trigger = makeWord({
       text: 'blood',
       font: { fill: '#00ff00' },
     });
-    const plain = makeWord({ text: 'the' });
     const caption = groupWords([plain, trigger], 2)[0]!;
     const withSpecial: Project = {
       ...project,

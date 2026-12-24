@@ -2,6 +2,7 @@ import { decodeTo16kMono } from '../transcribe/audio.ts';
 import { DEFAULT_MODEL_ID, transcribeAudio } from '../transcribe/whisper.ts';
 import { startLiveMic } from '../transcribe/live.ts';
 import { detectSoundEvents } from '../soundevents/detect.ts';
+import { sortWordsByTime } from '../model/project.ts';
 import type { AppState, Store } from '../state.ts';
 
 export interface SourceCallbacks {
@@ -75,7 +76,7 @@ export function mountSource(
       (word) => {
         const current = store.get();
         store.set({
-          project: { ...current.project, words: [...current.project.words, word] },
+          project: { ...current.project, words: sortWordsByTime([...current.project.words, word]) },
           selectedWordId: word.id,
         });
       },
@@ -157,7 +158,7 @@ export function mountSource(
         if (controller.signal.aborted) return;
         const current = store.get();
         store.set({
-          project: { ...current.project, words },
+          project: { ...current.project, words: sortWordsByTime(words) },
           selectedWordId: null,
           selectedCaptionId: null,
         });
