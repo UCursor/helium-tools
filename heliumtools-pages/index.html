@@ -2511,9 +2511,32 @@ header {
           // Seam dedupe: skip words overlapping the already emitted previous chunk end
           const lastEnd = allWords.length ? allWords[allWords.length - 1].e - 0.12 : -1;
           const fresh = ci === 0 ? chunkWords : chunkWords.filter(w => w.s >= lastEnd);
+          // Auto-uppercase loud / screamed words relative to the clip's baseline RMS
+          const calcLoudness = (sSec, eSec) => {
+            const a = Math.max(0, Math.floor(sSec * SR));
+            const b = Math.min(audio.length, Math.max(a + 1, Math.ceil(eSec * SR)));
+            let sum = 0, peak = 0;
+            for (let i = a; i < b; i++) {
+              const v = Math.abs(audio[i]);
+              sum += v * v;
+              if (v > peak) peak = v;
+            }
+            return { rms: Math.sqrt(sum / Math.max(1, b - a)), peak };
+          };
+          const freshWithVol = fresh.map(w => ({ w, ...calcLoudness(w.s, w.e) }));
+          const allRms = allWords.map(w => w._rms ?? 0).concat(freshWithVol.map(x => x.rms)).filter(x => x > 0.01).sort((a, b) => a - b);
+          const medRms = allRms.length ? allRms[Math.floor(allRms.length / 2)] : 0.08;
+          const loudThresh = Math.max(0.14, medRms * 1.9);
+          for (const item of freshWithVol) {
+            item.w._rms = item.rms;
+            if (item.rms >= loudThresh || item.peak >= 0.72) {
+              item.w.t = item.w.t.toUpperCase();
+            }
+          }
           allWords.push(...fresh);
 
-          self.postMessage({ type: 'chunk', words: allWords.slice(), ci: ci + 1, total: totalChunks });
+          const cleanWords = allWords.map(({ _rms, ...w }) => w);
+          self.postMessage({ type: 'chunk', words: cleanWords, ci: ci + 1, total: totalChunks });
         }
 
         if (!cancelled) self.postMessage({ type: 'done', count: allWords.length });
