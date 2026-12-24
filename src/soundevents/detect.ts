@@ -1,6 +1,6 @@
 // Thresholds: 100 ms frames; RMS >= 0.35 is loud, RMS 0.05-0.35 is mid-energy,
 // high-frequency spectral centroid proxy (zero-crossing rate) >= 300 Hz is high,
-// screaming lasts >= 400 ms, laughing needs >= 3 bursts with <= 1200 ms gaps,
+// screaming lasts >= 400 ms, laughing needs >= 3 bursts with < 1200 ms gaps,
 // and music lasts >= 2000 ms continuously.
 
 export type SoundSuggestion = {
