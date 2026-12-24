@@ -1166,6 +1166,10 @@ header {
               <input id="jsonIn" type="file" accept=".json,application/json" hidden />
             </div>
           </div>
+
+          <div class="sec">
+            <button id="openLicenses" type="button" class="btn btn-ghost" style="width:100%;justify-content:center;color:var(--ink2)">Licenses</button>
+          </div>
         </div>
       </div>
 
@@ -1214,6 +1218,38 @@ header {
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<dialog id="licenseModal" style="width:min(480px,calc(100vw - 24px));padding:18px;border:1px solid var(--line2);border-radius:14px;background:#000;color:#fff;box-shadow:0 24px 64px rgba(0,0,0,.85)">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+    <h3 style="margin:0;font-size:15px;font-weight:700">Licenses</h3>
+    <button id="closeLicenses" type="button" class="btn btn-ghost btn-icon" aria-label="Close"><svg class="ico sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:14px;font-size:12px;line-height:1.5;color:var(--ink2)">
+    <div>
+      <div style="font-weight:650;color:#fff;margin-bottom:4px">Helium Tools — MIT License</div>
+      <div style="font-size:11.5px">Copyright (c) 2026 UCursor · <a href="https://github.com/UCursor/helium-tools/blob/main/LICENSE" target="_blank" rel="noopener" style="color:#fff">View MIT License</a></div>
+    </div>
+    <div style="border-top:1px solid var(--line);padding-top:12px">
+      <div style="font-weight:650;color:#fff;margin-bottom:4px">Paper Shaders — Apache License 2.0</div>
+      <div style="font-size:11.5px;margin-bottom:6px">Used for the WebGL Heatmap button effect · <a href="http://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener" style="color:#fff">apache.org/licenses/LICENSE-2.0</a></div>
+      <pre style="white-space:pre-wrap;font-family:'JetBrains Mono',monospace;font-size:9.5px;line-height:1.4;max-height:170px;overflow:auto;padding:10px;margin:0;border-radius:8px;background:rgba(255,255,255,.05);color:var(--ink2)">Apache License
+Version 2.0, January 2004
+http://www.apache.org/licenses/
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.</pre>
+    </div>
+  </div>
+</dialog>
 
 <script>
 (() => {
@@ -1791,7 +1827,7 @@ header {
     const gs = groups();
     let idx = gs.findIndex((g, i) => t >= g[0].s && t < Math.min(g[g.length - 1].e + 0.22, gs[i + 1]?.[0].s ?? 1e9));
     let isStaticPreview = false;
-    if (idx < 0 && !v.videoWidth && gs.length > 0) {
+    if (idx < 0 && !v.src && gs.length > 0) {
       idx = sel ? Math.max(0, gs.findIndex(g => g.includes(sel))) : 0;
       isStaticPreview = true;
     }
@@ -2011,7 +2047,7 @@ header {
       return;
     }
 
-    const now = v.videoWidth ? v.currentTime : previewTime;
+    const now = v.src ? v.currentTime : previewTime;
     for (const g of gs) {
       const capEl = document.createElement('div');
       const isNow = now >= g[0].s && now < g[g.length - 1].e + 0.15;
@@ -2104,6 +2140,9 @@ header {
   });
   $('goExport').onclick = () => document.querySelector('.tabs button[data-tab="export"]').click();
   $('hdrUpload').onclick = () => $('file').click();
+  $('openLicenses').onclick = () => $('licenseModal').showModal();
+  $('closeLicenses').onclick = () => $('licenseModal').close();
+  $('licenseModal').addEventListener('click', (e) => { if (e.target === $('licenseModal')) $('licenseModal').close(); });
 
   document.querySelectorAll('#styleTarget button').forEach(b => {
     b.onclick = () => { styleTarget = b.dataset.t; document.querySelectorAll('#styleTarget button').forEach(x => x.classList.toggle('active', x === b)); buildStyleGrid(); };
@@ -2165,22 +2204,54 @@ header {
   $('eDel').onclick = () => { if (!sel) return; pushUndo(); state.words = state.words.filter(w => w !== sel); pick(null); onChange(true); };
   $('add').onclick = () => {
     pushUndo();
-    const base = v.videoWidth ? v.currentTime : (state.words.length ? state.words[state.words.length - 1].e + 0.05 : 0);
+    const base = v.src ? v.currentTime : (state.words.length ? state.words[state.words.length - 1].e + 0.05 : 0);
     const w = { t: 'word', s: Number(base.toFixed(2)), e: Number((base + 0.45).toFixed(2)) };
     state.words.push(w); sortWords(); pick(w); scheduleSave();
   };
   $('clearWords').onclick = () => { if (!state.words.length) return; pushUndo(); state.words = []; pick(null); onChange(true); toast('Cleared'); };
 
-  // Demo ONLY inside empty video dropzone (never persisted across refresh)
+  // Real audio demo synced to waveform gaps (14.4s demo.wav, never persisted across refresh)
   $('dropDemoBtn').onclick = e => {
     e.stopPropagation();
     isDemo = true;
-    const seq = [['Try', .35], ['dragging', .45], ['these', .35], ['captions', .48], ['right', .32], ['on', .22], ['the', .2], ['video', .52]];
-    let t = 0;
-    state.words = seq.map(([txt, dur]) => { const w = { t: txt, s: Number(t.toFixed(2)), e: Number((t + dur).toFixed(2)) }; t += dur; return w; });
-    previewTime = 0.8;
-    pick(state.words[1], false);
+    const phrases = [
+      [0.05, 1.25, ['This', 'is', 'Helium', 'Tools.']],
+      [1.65, 3.85, ['A', 'bunch', 'of', 'tools', 'made', 'for', 'creators,']],
+      [4.35, 7.95, ['fully', 'open', 'source', 'and', 'free', 'to', 'use', 'in', 'your', 'videos', 'and', 'creations.']],
+      [8.35, 10.25, ['You', 'are', 'currently', 'in', 'the', 'captions', 'tool,']],
+      [10.45, 11.75, ['listening', 'to', 'this', 'for', 'some', 'reason.']],
+      [12.35, 13.30, ['Thanks', 'for', 'checking', 'us', 'out.']],
+      [13.85, 14.38, ['See', 'ya', 'later.']]
+    ];
+    const words = [];
+    for (const [ps, pe, list] of phrases) {
+      const weights = list.map(w => Math.max(2, w.replace(/[^a-z0-9]/gi, '').length));
+      const totalW = weights.reduce((a, b) => a + b, 0);
+      let cursor = ps;
+      for (let i = 0; i < list.length; i++) {
+        const dur = ((pe - ps) * weights[i]) / totalW;
+        const start = Number(cursor.toFixed(2));
+        cursor += dur;
+        const end = Number(cursor.toFixed(2));
+        words.push({ t: list[i], s: start, e: end });
+      }
+    }
+    state.words = words;
+    mediaName = 'helium-tools-demo';
+    v.src = './demo.wav';
+    v.load();
+    ['play', 'backBtn', 'fwdBtn', 'muteBtn', 'loopBtn'].forEach(id => $(id).disabled = false);
+    const fn = $('fileName');
+    fn.textContent = 'Demo audio';
+    fn.title = 'Demo audio';
+    fn.classList.remove('empty');
+    $('drop').classList.add('hidden');
+    $('replaceBtn').hidden = false;
+    $('replaceLabel').textContent = 'Upload video';
+    previewTime = 0.25;
+    pick(state.words[0], false);
     onChange(true);
+    v.play().catch(() => {});
   };
 
   // File load + Drag & Drop
@@ -2491,7 +2562,7 @@ header {
   // --- Smart rAF Loop ---
   let lastCapHighlight = -1;
   function tick(nowMs) {
-    const t = v.videoWidth ? v.currentTime : previewTime;
+    const t = v.src ? v.currentTime : previewTime;
     const playing = !v.paused && !v.ended && Boolean(v.src);
 
     if (playing || dirty || Math.abs(t - lastDrawTime) > 0.001) {
