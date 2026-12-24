@@ -28,7 +28,7 @@
 ## Constraints
 
 - Browser-only. Requires a modern Chromium-class browser for best Whisper/WebGPU paths; graceful WASM fallback.
-- Transcription: Transformers.js Whisper (`Xenova/whisper-tiny.en` default fast-good tradeoff, selectable `whisper-base.en`) with `return_timestamps: "word"`, run on audio decoded via WebAudio and chunked to ≤30 s windows. Live-mic mode via Web Speech API where available (Chrome), clearly labelled, words append editable.
+- Transcription: Transformers.js Whisper v3 (`@huggingface/transformers`; `Xenova/whisper-tiny.en` default fast-good tradeoff, selectable `whisper-base.en`) with `return_timestamps: "word"` and built-in chunking `{chunk_length_s: 30, stride_length_s: 5}` on the full 16 kHz mono buffer (token-level overlap dedupe; manual windows rejected per research brief), run in a Web Worker with main-thread fallback, WebGPU `fp16` / WASM `q8` probed. Live-mic mode via Web Speech API where available (Chrome), clearly labelled, words append editable.
 - Sound captions: loudness/pitch heuristic over the decoded waveform proposes *laughing* / *screaming* / *music* segments (user-confirmed, deletable); manual insert always available. Heuristics are suggestions, never silent truth.
 - Export honesty: canvas captureStream + MediaRecorder; container/codec follows browser support probe (`video/mp4` if supported else `video/webm`); resolution presets scale the canvas, captions re-rendered at export size (not scaled bitmaps).
 - Fonts: bundled/system stack + Google Fonts loaded on demand by name; export uses loaded fonts only.

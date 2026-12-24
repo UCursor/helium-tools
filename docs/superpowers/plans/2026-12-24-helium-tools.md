@@ -6,7 +6,7 @@
 
 **Architecture:** Vite + vanilla TypeScript, feature modules under `src/` with pure-logic cores (`model`, `styles`, `soundevents`, `serialize`) unit-tested in Vitest, and imperative UI modules (`overlay`, `player`, `editor`, `inspector`, `transcribe`, `exporter`) wired by `main.ts`. One `STYLES` registry is the single source of truth consumed by both DOM overlay and canvas export. One rAF loop drives preview sync; export reuses the same caption-render function on canvas.
 
-**Tech Stack:** Vite 6, TypeScript strict, Vitest, `@xenova/transformers` (lazy-imported, code-splitted out of initial bundle), native `<dialog>`, Web Speech API (feature-detected), MediaRecorder/canvas captureStream.
+**Tech Stack:** Vite 6, TypeScript strict, Vitest, `@huggingface/transformers` v3 (lazy-imported in a Web Worker + main-thread fallback, code-splitted out of initial bundle), native `<dialog>`, Web Speech API (feature-detected), MediaRecorder/canvas captureStream.
 
 **Spec:** `docs/superpowers/specs/2026-12-24-helium-tools-design.md`
 
@@ -19,7 +19,7 @@
 - Default style = `murdered`; special (trigger) style = `warning-red`; both user-changeable.
 - 6 animations, in/out independently selectable: `pop-in, fade-up, mask-slide-up, slam, typewriter, soft-scale`; duration 120–600ms default 220ms; per-word stagger ≤30ms.
 - UI micro-motion animates `opacity`/`transform` only, is subtle (≤200ms, ≤4px travel for chrome), and is opt-in under `@media (prefers-reduced-motion: no-preference)`; caption flashing never exceeds 3 flashes/second.
-- Transcription default model `Xenova/whisper-tiny.en`, selectable `Xenova/whisper-base.en`; `return_timestamps: "word"`; chunk window 25s + 1s overlap; progress + cancel required.
+- Transcription default model `Xenova/whisper-tiny.en`, selectable `Xenova/whisper-base.en`; `return_timestamps: "word"`; built-in chunking `{chunk_length_s: 30, stride_length_s: 5}` on the whole 16 kHz mono buffer (NO manual windows, NO text dedupe of returned words); model-download progress determinate, transcribing indeterminate; cancel abandons the in-flight call (result discarded via token).
 - Export presets: `480p (854×480, 2.5 Mbps)`, `720p (1280×720, 5 Mbps)`, `1080p (1920×1080, 10 Mbps)`, `1440p (2560×1440, 18 Mbps)`, `source (native size, 12 Mbps)`; mime probe order `video/mp4;codecs=avc1,mp4a.40.2` → `video/mp4` → `video/webm;codecs=vp9,opus` → `video/webm`.
 - Autosave project (words, styles, settings) to `localStorage` key `helium-tools-project-v1` on change (debounced 400ms); restore on load.
 
@@ -99,17 +99,17 @@
 ### Task 5: Transcription — local Whisper pipeline + live mic
 
 **Files:**
-- Create: `src/transcribe/whisper.ts`, `src/transcribe/live.ts`, `src/transcribe/audio.ts`
-- Test: `src/transcribe/audio.test.ts` (pure: `chunkRanges(durationSec)`, `dedupeOverlapWords(a,b)`), build verifies lazy import splits chunk.
+- Create: `src/transcribe/whisper.ts`, `src/transcribe/worker.ts`, `src/transcribe/live.ts`, `src/transcribe/audio.ts`
+- Test: `src/transcribe/audio.test.ts` (pure: `mapWhisperChunks(chunks)` trims leading space, drops empty/whitespace-only chunks, clamps end>=start, preserves 2dp timestamps; `decodeTo16kMono` NOT unit-tested — needs AudioContext), build verifies lazy worker chunk split. NEVER import `@huggingface/transformers` in Vitest/Node (native deps break Windows tooling).
 
 **Interfaces:**
-- Consumes: Task 2 `Word` and `newId()` from `model/project.ts`.
-- Produces: `decodeTo16kMono(file: Blob): Promise<Float32Array>` (AudioContext decode + OfflineAudioContext resample 16000, mono mixdown); `chunkRanges(durationSec, windowSec=25, overlapSec=1): {start,end}[]`; `type TranscribeProgress = {phase:"loading-model"|"transcribing", file?:string, progress?:number, chunk?:number, chunks?:number}`; `transcribeAudio(samples, opts:{modelId, onProgress, signal}): Promise<Word[]>` — lazy `await import("@xenova/transformers")`, `pipeline("automatic-speech-recognition", modelId, {progress_callback})`, per chunk `transcriber(chunk, {return_timestamps:"word", chunk_length_s:30, stride_length_s:5})` OR manual windows (pick one, document in report from research brief), map `chunks[] {text,timestamp:[s,e]}` → Words with chunk offset, dedupe overlap by normalized text + ±0.5s; `startLiveMic(onWord, onError): {stop()}` Web Speech API continuous, interim replaced, final words timestamped from start; feature-detect `webkitSpeechRecognition`.
+- Consumes: Task 2 `Word` and `newId()` from `model/project.ts`; research brief `.superpowers/sdd/2026-12-24-helium-tools/research-whisper.md` (controller supplies path in dispatch).
+- Produces: `decodeTo16kMono(file: Blob): Promise<Float32Array>` (AudioContext decode + OfflineAudioContext resample 16000 Hz mono — rate is unchecked by the model, wrong rate = silent garbage); `mapWhisperChunks(chunks: {text:string; timestamp:[number,number]}[]): Word[]` (trim, drop empties, kind:"word", trigger computed later by model layer — do NOT set trigger here beyond false); `type TranscribeProgress = {phase:"loading-model", file:string, progress:number} | {phase:"transcribing"} | {phase:"done"}`; `transcribeAudio(samples: Float32Array, opts:{modelId, onProgress, signal}): Promise<Word[]>` — Web Worker primary (`new Worker(new URL("./worker.ts", import.meta.url), {type:"module"})`, postMessage with transferable buffer, progress relayed), main-thread fallback if Worker construction fails; worker lazy-imports `@huggingface/transformers` v3, sets `env.allowLocalModels=false`, probes `'gpu' in navigator` → `{device:"webgpu", dtype:"fp16"}` else `{device:"wasm", dtype:"q8"}`, try/catch device fallback to wasm; single call `pipe(samples, {return_timestamps:"word", chunk_length_s:30, stride_length_s:5})` (built-in token-level overlap dedupe — NO manual windows, NO text dedupe of results, leave `force_full_sequences` default false); AbortSignal discards result via token (in-flight inference cannot be interrupted — document in UI copy path); `startLiveMic(onWord, onError): {stop()}` Web Speech API continuous, interim replaced, final words timestamped from capture start; feature-detect `webkitSpeechRecognition`.
 
-- [ ] **Step 1: Write failing tests** — chunk ranges for 0s/24s/26s/60s durations; dedupe overlapping identical words within 0.5s, keep distinct words.
+- [ ] **Step 1: Write failing tests** — `mapWhisperChunks`: leading-space trim, empty drop, end<start clamp, order preserved.
 - [ ] **Step 2: Run** — expect FAIL.
-- [ ] **Step 3: Implement** per Interfaces; add `@xenova/transformers` dep; `vite.config.ts` chunk note (transformers chunk must not be inlined); never top-level import.
-- [ ] **Step 4: Run tests + build** — PASS; report chunk filename proves code-split; state manual-check needed for real Whisper run (model download) honestly if unrun.
+- [ ] **Step 3: Implement** per Interfaces; add `@huggingface/transformers` dep (v3); no Vite config needed by default (WASM from jsDelivr CDN at runtime is accepted for v1); never top-level/static import; worker must not be imported by tests.
+- [ ] **Step 4: Run tests + build** — PASS; report worker/transformers chunk filenames prove code-split; state honestly whether a real Whisper run (model download) was executed or remains a manual check.
 - [ ] **Step 5: Commit** — `feat: local Whisper transcription and live-mic mode`
 
 ### Task 6: Sound-caption suggestions + manual insert
