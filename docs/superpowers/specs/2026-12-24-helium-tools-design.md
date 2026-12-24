@@ -89,7 +89,7 @@ Pop In, Fade Up, Mask Slide Up, Slam, Typewriter Reveal, Soft Scale — each wit
 
 ### Transcription pipeline
 
-Upload → `decodeAudio` (WebAudio, 16kHz mono) → chunk 25 s windows w/ 1 s overlap → Whisper pipeline (lazy import, progress callback, `return_timestamps:"word"`, dedupe overlap words) → words[]. Progress bar per chunk; cancel button; model select tiny.en (default) / base.en before first run. Live mic: Web Speech API continuous interim→final words appended with timestamps from capture start.
+Upload → decode audio with WebAudio to 16 kHz mono → one lazy-loaded Whisper pipeline call over the full buffer using built-in `{chunk_length_s:30, stride_length_s:5}` chunking and token-level overlap deduplication → word-timestamped results. Do not manually window audio or text-dedupe returned words. Show determinate model-download progress and indeterminate inference progress; cancel discards the in-flight result. Let the user choose tiny.en (default) or base.en before transcription. Live mic: Web Speech API continuous interim→final words appended with timestamps from capture start.
 
 ### Sound captions
 
