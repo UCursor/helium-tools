@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#171514" />
+    <meta
+      name="description"
+      content="Helium Tools — a local, in-browser captions studio."
+    />
+    <title>Helium Tools</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <div class="app-shell">
+      <header class="app-header" aria-label="Application header">
+        <a class="brand" href="/" aria-label="Helium Tools home">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <h1>Helium Tools</h1>
+        </a>
+        <button class="header-action" type="button" aria-haspopup="dialog" aria-controls="export-dialog">
+          Export
+        </button>
+      </header>
+
+      <main id="main-content" class="editor-grid">
+        <section class="workspace" aria-label="Caption editor workspace">
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Choose a video file">
+            <label class="dropzone-content" for="file-input">
+              <span class="dropzone-icon" aria-hidden="true">+</span>
+              <span>
+                <strong>Drop a video here</strong>
+                <small>or choose a file</small>
+              </span>
+            </label>
+            <input id="file-input" type="file" accept="video/*" />
+          </div>
+
+          <div id="player-wrap" class="player-wrap" aria-label="Video preview">
+            <div id="stage" class="stage">
+              <div id="overlay" class="overlay" aria-label="Caption overlay"></div>
+            </div>
+          </div>
+
+          <section id="transcript-strip" class="transcript-strip" aria-labelledby="transcript-heading">
+            <div class="panel-heading">
+              <h2 id="transcript-heading">Transcript</h2>
+              <span class="panel-meta">No media loaded</span>
+            </div>
+            <p class="empty-state">Load a video to begin editing captions.</p>
+          </section>
+        </section>
+
+        <aside id="inspector" class="inspector" aria-labelledby="inspector-heading">
+          <div class="panel-heading">
+            <h2 id="inspector-heading">Inspector</h2>
+          </div>
+
+          <fieldset class="inspector-section">
+            <legend>Grouping</legend>
+            <div id="grouping-stepper" class="stepper">
+              <button type="button" aria-label="Decrease words per caption" disabled>−</button>
+              <output aria-label="Words per caption">2 words</output>
+              <button type="button" aria-label="Increase words per caption">+</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="inspector-section">
+            <legend>Style</legend>
+            <label for="style-select">Caption style</label>
+            <select id="style-select" name="style">
+              <option value="murdered">Murdered</option>
+            </select>
+          </fieldset>
+        </aside>
+      </main>
+
+      <footer id="transport" class="transport" aria-label="Playback controls">
+        <button type="button" aria-label="Skip to previous caption" disabled>Previous</button>
+        <button class="play-button" type="button" aria-label="Play" disabled>Play</button>
+        <button type="button" aria-label="Skip to next caption" disabled>Next</button>
+        <div class="timeline" aria-label="Timeline">
+          <div class="timeline-track"><span></span></div>
+          <time>00:00</time>
+        </div>
+      </footer>
+
+      <div id="status-bar" class="status-bar" role="status" aria-live="polite">
+        <span>Local session</span>
+        <span>No video loaded</span>
+      </div>
+    </div>
+
+    <dialog id="export-dialog" aria-labelledby="export-dialog-title">
+      <form method="dialog">
+        <div class="dialog-heading">
+          <h2 id="export-dialog-title">Export</h2>
+          <button class="dialog-close" value="cancel" aria-label="Close export dialog">×</button>
+        </div>
+        <p>Export options will appear here.</p>
+      </form>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
