@@ -137,7 +137,7 @@ function laughingEvents(frames: Frame[]): SoundSuggestion[] {
 
   for (let i = 1; i < burstRuns.length; i++) {
     const burst = burstRuns[i];
-    if (burst.start - sequenceEnd <= LAUGH_MAX_GAP_SECONDS) {
+    if (burst.start - sequenceEnd < LAUGH_MAX_GAP_SECONDS) {
       sequenceEnd = burst.end;
       sequenceBursts++;
     } else {

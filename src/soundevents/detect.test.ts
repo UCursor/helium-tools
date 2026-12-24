@@ -39,6 +39,15 @@ describe("detectSoundEvents", () => {
     ]);
   });
 
+  it("does not label bursts separated by exactly 1.2 seconds as laughing", () => {
+    const samples = silence(3);
+    for (const start of [0, 20800, 40000]) {
+      for (let i = start; i < start + 1600; i++) samples[i] = 0.9;
+    }
+
+    expect(detectSoundEvents(samples, 16_000)).toEqual([]);
+  });
+
   it("ignores a short loud click", () => {
     const samples = silence(1);
     for (let i = 1600; i < 1700; i++) samples[i] = 0.9;
