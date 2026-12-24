@@ -1,8 +1,9 @@
 import './styles/app.css';
 import './styles/caption-styles.css';
 import { seedDemoWords } from './model/demo.ts';
-import { createProject } from './model/project.ts';
+import { createProject, groupWords } from './model/project.ts';
 import { downloadBlob, exportCaptions, exportVideo, PRESETS } from './export/exporter.ts';
+import { activeCaptionAt, renderCaptionOverlay } from './overlay/render.ts';
 import { mountPlayer } from './player/player.ts';
 import { createAutosave, loadAutosave } from './project/autosave.ts';
 import { createStore } from './state.ts';
@@ -11,9 +12,13 @@ import { mountEditor } from './ui/editor.ts';
 import { mountInspector } from './ui/inspector.ts';
 import { mountSource } from './ui/source.ts';
 
+const mediaBar = document.querySelector<HTMLDivElement>('#media-bar');
+const mediaBadge = document.querySelector<HTMLSpanElement>('#media-badge');
+const playerWrap = document.querySelector<HTMLDivElement>('#player-wrap');
 const dropzone = document.querySelector<HTMLDivElement>('#dropzone');
 const fileInput = document.querySelector<HTMLInputElement>('#file-input');
 const loadDemoBtn = document.querySelector<HTMLButtonElement>('#load-demo-btn');
+const dropzoneDemoBtn = document.querySelector<HTMLButtonElement>('#dropzone-demo-btn');
 const exportDialog = document.querySelector<HTMLDialogElement>('#export-dialog');
 const exportButton = document.querySelector<HTMLButtonElement>('#export-open-btn');
 const exportPreset = document.querySelector<HTMLSelectElement>('#export-preset');
@@ -30,6 +35,7 @@ const statusBar = document.querySelector<HTMLDivElement>('#status-bar');
 const transcriptEl = document.querySelector<HTMLElement>('#transcript-strip');
 const inspectorEl = document.querySelector<HTMLElement>('#inspector');
 const stage = document.querySelector<HTMLDivElement>('#stage');
+const overlayEl = document.querySelector<HTMLDivElement>('#overlay');
 
 const restoredProject = loadAutosave();
 const store = createStore<AppState>({
@@ -82,28 +88,59 @@ const setStatus = (text: string): void => {
   if (!statusBar) return;
   statusBar.replaceChildren();
   const session = document.createElement('span');
-  session.textContent = 'Local session · Nothing leaves your browser';
+  session.textContent = 'Local only · Audio and video never leave your browser';
   const message = document.createElement('span');
   message.textContent = text;
   statusBar.append(session, message);
 };
 
-if (restoredProject) {
-  setStatus(
-    restoredProject.words.length > 0
-      ? `Restored ${restoredProject.words.length} saved words. Reattach your video file to preview or export.`
-      : 'Restored saved project settings.',
-  );
-}
+const hasVideoLoaded = () => Boolean(video.currentSrc || video.src);
+
+let previewTime = 0;
 
 const player = mountPlayer(stage!, () => store.get().project);
 const video = player.video;
 
-const getTime = () => (Number.isFinite(video.currentTime) ? video.currentTime : 0);
-const seekTo = (seconds: number) => player.seek(seconds);
+const syncDropzoneVisibility = (): void => {
+  const state = store.get();
+  const showEmptyPrompt = !hasVideoLoaded() && state.project.words.length === 0;
+  dropzone?.classList.toggle('is-hidden', !showEmptyPrompt);
+};
+
+const renderOverlayAtPreviewTime = (): void => {
+  if (hasVideoLoaded()) {
+    player.refresh();
+    return;
+  }
+  if (!overlayEl) return;
+  const state = store.get();
+  const captions = groupWords(state.project.words, state.project.wordsPerCaption);
+  const caption = activeCaptionAt(captions, previewTime) ?? captions[0] ?? null;
+  renderCaptionOverlay(
+    overlayEl,
+    caption,
+    state.project.words,
+    state.selectedWordId,
+    state.project,
+  );
+};
+
+const getTime = () =>
+  hasVideoLoaded() && Number.isFinite(video.currentTime) ? video.currentTime : previewTime;
+
+const seekTo = (seconds: number) => {
+  previewTime = Math.max(0, seconds);
+  if (hasVideoLoaded()) {
+    player.seek(previewTime);
+  } else {
+    renderOverlayAtPreviewTime();
+  }
+};
 
 let previousMediaUrl: string | null = null;
-mountSource(dropzone!, store, {
+mountSource(mediaBar!, store, {
+  dropTarget: playerWrap,
+  fileInput,
   getTime,
   onMediaUrl: (url, name) => {
     clearToast();
@@ -112,37 +149,50 @@ mountSource(dropzone!, store, {
     video.src = url;
     video.load();
     store.set({ mediaUrl: url, mediaName: name });
+    if (mediaBadge) {
+      mediaBadge.textContent = name;
+      mediaBadge.title = name;
+      mediaBadge.classList.add('has-media');
+    }
+    syncDropzoneVisibility();
     player.refresh();
   },
-  onStatus: (text) => {
+  onStatus: (text, isError) => {
     setStatus(text);
-    if (
-      text.startsWith('Could not transcribe') ||
-      text.includes('permission was denied') ||
-      text.includes('does not support') ||
-      text.includes('No usable microphone')
-    ) {
-      showToast(text);
-    }
+    if (isError) showToast(text);
   },
 });
 
 mountEditor(transcriptEl!, store, { getTime, seekTo });
 mountInspector(inspectorEl!, store);
 
-store.subscribe(() => player.refresh());
+store.subscribe(() => {
+  syncDropzoneVisibility();
+  renderOverlayAtPreviewTime();
+});
 
-loadDemoBtn?.addEventListener('click', () => {
+const loadDemoCaptions = () => {
   clearToast();
+  previewTime = 0;
   const current = store.get();
   const words = seedDemoWords(0);
   store.set({
     project: { ...current.project, words },
     selectedWordId: words[1]?.id ?? words[0]?.id ?? null,
-    selectedCaptionId: null,
+    selectedCaptionId: words[0]?.id ?? null,
   });
-  player.refresh();
-  setStatus('Loaded 12 demo words (including trigger words and *laughing*). Try changing styles or grouping.');
+  setStatus('Loaded 12 demo words — click any word below to preview or change styles.');
+};
+
+loadDemoBtn?.addEventListener('click', loadDemoCaptions);
+dropzoneDemoBtn?.addEventListener('click', (event) => {
+  event.stopPropagation();
+  loadDemoCaptions();
+});
+
+dropzone?.addEventListener('click', (event) => {
+  if (event.target instanceof HTMLElement && event.target.closest('button, label')) return;
+  fileInput?.click();
 });
 
 dropzone?.addEventListener('keydown', (event) => {
@@ -152,6 +202,19 @@ dropzone?.addEventListener('keydown', (event) => {
   }
 });
 
+if (restoredProject) {
+  setStatus(
+    restoredProject.words.length > 0
+      ? `Restored ${restoredProject.words.length} saved words. Reattach your video to preview or export.`
+      : 'Restored saved project settings.',
+  );
+}
+
+syncDropzoneVisibility();
+renderOverlayAtPreviewTime();
+
+// --- Export dialog wiring ---
+
 let exportAbort: AbortController | null = null;
 
 const setExportStatus = (text: string): void => {
@@ -159,7 +222,7 @@ const setExportStatus = (text: string): void => {
 };
 
 const syncExportControls = (): void => {
-  const hasVideo = Boolean(video.currentSrc || video.src);
+  const hasVideo = hasVideoLoaded();
   const busy = exportAbort !== null;
   if (exportVideoBtn) exportVideoBtn.disabled = !hasVideo || busy;
   if (exportCancelBtn) exportCancelBtn.disabled = !busy;
@@ -200,7 +263,8 @@ const runVideoExport = (): void => {
         exportAudioNotice.textContent = audioNotice;
         exportAudioNotice.hidden = false;
       }
-      const baseName = (store.get().mediaName ?? 'helium-export').replace(/\.[^.]+$/, '') || 'helium-export';
+      const baseName =
+        (store.get().mediaName ?? 'helium-export').replace(/\.[^.]+$/, '') || 'helium-export';
       downloadBlob(blob, `${baseName}-${preset.id}.${ext}`);
       const doneMessage = `Export complete: ${baseName}-${preset.id}.${ext}`;
       setExportStatus(doneMessage);
@@ -235,8 +299,8 @@ exportButton?.addEventListener('click', () => {
     exportAudioNotice.hidden = true;
     exportAudioNotice.textContent = '';
   }
-  if (!video.currentSrc && !video.src) {
-    setExportStatus('Load a video file to export burned-in video. SRT, VTT, and JSON work anytime.');
+  if (!hasVideoLoaded()) {
+    setExportStatus('Load a video to export burned-in video. SRT, VTT, and JSON work anytime.');
   } else if (!exportAbort) {
     setExportStatus('');
   }
@@ -245,14 +309,8 @@ exportButton?.addEventListener('click', () => {
 });
 
 exportVideoBtn?.addEventListener('click', runVideoExport);
-
-exportCancelBtn?.addEventListener('click', () => {
-  exportAbort?.abort();
-});
-
-exportDialog?.addEventListener('close', () => {
-  exportAbort?.abort();
-});
+exportCancelBtn?.addEventListener('click', () => exportAbort?.abort());
+exportDialog?.addEventListener('close', () => exportAbort?.abort());
 
 exportSrtBtn?.addEventListener('click', () => {
   exportCaptions(store.get().project, 'srt', store.get().mediaName ?? 'helium-captions');

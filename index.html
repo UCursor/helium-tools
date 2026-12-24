@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#171514" />
+    <meta name="theme-color" content="#000000" />
     <meta
       name="description"
       content="Helium Tools — a local, in-browser captions studio."
@@ -15,87 +15,84 @@
 
     <div class="app-shell">
       <header class="app-header" aria-label="Application header">
-        <a class="brand" href="/" aria-label="Helium Tools home">
-          <span class="brand-mark" aria-hidden="true"></span>
-          <h1>Helium Tools</h1>
-        </a>
+        <div class="header-left">
+          <a class="brand" href="#" aria-label="Helium Tools home">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <h1>Helium Tools</h1>
+          </a>
+          <span id="media-badge" class="media-badge">No video loaded</span>
+        </div>
         <div class="header-actions">
-          <button id="load-demo-btn" class="header-secondary" type="button">
-            Load demo captions
+          <button id="load-demo-btn" class="btn btn-ghost" type="button">
+            Load demo
           </button>
-          <button id="export-open-btn" class="header-action" type="button" aria-haspopup="dialog" aria-controls="export-dialog">
+          <button
+            id="export-open-btn"
+            class="btn btn-primary"
+            type="button"
+            aria-haspopup="dialog"
+            aria-controls="export-dialog"
+          >
             Export
           </button>
         </div>
       </header>
 
-      <main id="main-content" class="editor-grid">
-        <section class="workspace" aria-label="Caption editor workspace">
-          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Choose a video file">
-            <label class="dropzone-content" for="file-input">
-              <span class="dropzone-icon" aria-hidden="true">+</span>
-              <span>
-                <strong>Drop a video here</strong>
-                <small>or choose a file</small>
-              </span>
-            </label>
-            <input id="file-input" type="file" accept="video/*" tabindex="-1" aria-hidden="true" />
-          </div>
+      <main id="main-content" class="studio-layout">
+        <section class="workspace" aria-label="Video and caption workspace">
+          <div id="media-bar" class="media-bar" aria-label="Media and transcription controls"></div>
 
           <div id="player-wrap" class="player-wrap" aria-label="Video preview">
             <div id="stage" class="stage">
               <div id="overlay" class="overlay" aria-label="Caption overlay"></div>
+              <div
+                id="dropzone"
+                class="dropzone"
+                tabindex="0"
+                role="button"
+                aria-label="Choose a video file"
+              >
+                <div class="dropzone-card">
+                  <span class="dropzone-icon" aria-hidden="true">↑</span>
+                  <strong>Drop a video to caption</strong>
+                  <small>MP4, WebM, MOV, or audio · Stays 100% local in your browser</small>
+                  <div class="dropzone-actions">
+                    <label class="btn btn-primary" for="file-input">Choose video</label>
+                    <button id="dropzone-demo-btn" class="btn btn-ghost" type="button">
+                      Try demo captions
+                    </button>
+                  </div>
+                </div>
+                <input id="file-input" type="file" accept="video/*,audio/*" tabindex="-1" aria-hidden="true" />
+              </div>
             </div>
           </div>
+
+          <footer id="transport" class="transport" aria-label="Playback controls">
+            <button type="button" aria-label="Skip back 5 seconds" disabled>−5s</button>
+            <button class="play-button" type="button" aria-label="Play" disabled>Play</button>
+            <button type="button" aria-label="Skip forward 5 seconds" disabled>+5s</button>
+            <div class="timeline" aria-label="Timeline">
+              <div class="timeline-track"><span></span></div>
+              <time>0:00 / 0:00</time>
+            </div>
+          </footer>
 
           <section id="transcript-strip" class="transcript-strip" aria-labelledby="transcript-heading">
             <div class="panel-heading">
               <h2 id="transcript-heading">Transcript</h2>
-              <span class="panel-meta">No media loaded</span>
             </div>
-            <p class="empty-state">Load a video to begin editing captions.</p>
           </section>
         </section>
 
-        <aside id="inspector" class="inspector" aria-labelledby="inspector-heading">
-          <div class="panel-heading">
-            <h2 id="inspector-heading">Inspector</h2>
-          </div>
-
-          <fieldset class="inspector-section">
-            <legend>Grouping</legend>
-            <div id="grouping-stepper" class="stepper">
-              <button type="button" aria-label="Decrease words per caption" disabled>−</button>
-              <output aria-label="Words per caption">2 words</output>
-              <button type="button" aria-label="Increase words per caption">+</button>
-            </div>
-          </fieldset>
-
-          <fieldset class="inspector-section">
-            <legend>Style</legend>
-            <label for="style-select">Caption style</label>
-            <select id="style-select" name="style">
-              <option value="murdered">Murdered</option>
-            </select>
-          </fieldset>
-        </aside>
+        <aside id="inspector" class="inspector" aria-label="Caption style inspector"></aside>
       </main>
-
-      <footer id="transport" class="transport" aria-label="Playback controls">
-        <button type="button" aria-label="Skip to previous caption" disabled>Previous</button>
-        <button class="play-button" type="button" aria-label="Play" disabled>Play</button>
-        <button type="button" aria-label="Skip to next caption" disabled>Next</button>
-        <div class="timeline" aria-label="Timeline">
-          <div class="timeline-track"><span></span></div>
-          <time>00:00</time>
-        </div>
-      </footer>
 
       <div id="toast-region" class="toast-region" role="status" aria-live="polite" hidden></div>
 
       <div id="status-bar" class="status-bar" role="status" aria-live="polite">
-        <span>Local session · Nothing leaves your browser</span>
-        <span>No video loaded</span>
+        <span>Local only · Audio and video never leave your browser</span>
+        <span>Ready</span>
       </div>
     </div>
 
@@ -108,7 +105,7 @@
 
         <fieldset class="export-section">
           <legend>Burned-in video</legend>
-          <label for="export-preset">Resolution preset</label>
+          <label for="export-preset">Resolution</label>
           <select id="export-preset" name="preset">
             <option value="480p">480p (854×480 · 2.5 Mbps)</option>
             <option value="720p">720p (1280×720 · 5 Mbps)</option>
@@ -118,8 +115,8 @@
           </select>
           <p class="export-hint">Records locally in real time (1×). Keep this tab open until export finishes.</p>
           <div class="export-actions">
-            <button id="export-video-btn" class="header-action" type="button">Export video</button>
-            <button id="export-cancel-btn" type="button" disabled>Cancel</button>
+            <button id="export-video-btn" class="btn btn-primary" type="button">Export video</button>
+            <button id="export-cancel-btn" class="btn btn-ghost" type="button" disabled>Cancel</button>
           </div>
           <progress id="export-progress" max="1" value="0" aria-label="Export progress" hidden></progress>
           <p id="export-audio-notice" class="export-notice" role="status" hidden></p>
@@ -127,11 +124,11 @@
         </fieldset>
 
         <fieldset class="export-section">
-          <legend>Caption &amp; project files</legend>
+          <legend>Subtitles &amp; project</legend>
           <div class="export-format-buttons">
-            <button id="export-srt-btn" type="button">Download SRT</button>
-            <button id="export-vtt-btn" type="button">Download VTT</button>
-            <button id="export-json-btn" type="button">Download JSON</button>
+            <button id="export-srt-btn" class="btn btn-ghost" type="button">SRT</button>
+            <button id="export-vtt-btn" class="btn btn-ghost" type="button">VTT</button>
+            <button id="export-json-btn" class="btn btn-ghost" type="button">JSON</button>
           </div>
         </fieldset>
       </form>

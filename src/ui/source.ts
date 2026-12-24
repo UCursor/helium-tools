@@ -7,58 +7,158 @@ import type { AppState, Store } from '../state.ts';
 
 export interface SourceCallbacks {
   onMediaUrl?: (url: string, name: string) => void;
-  onStatus?: (text: string) => void;
+  onStatus?: (text: string, isError?: boolean) => void;
   getTime?: () => number;
+  dropTarget?: HTMLElement | null;
+  fileInput?: HTMLInputElement | null;
 }
 
 export function mountSource(
-  el: HTMLElement,
+  mediaBarEl: HTMLElement,
   store: Store<AppState>,
   callbacks: SourceCallbacks = {},
 ): void {
-  const fileInput = el.querySelector<HTMLInputElement>('#file-input');
-  const controls = document.createElement('div');
-  controls.className = 'source-controls';
+  const fileInput = callbacks.fileInput ?? document.querySelector<HTMLInputElement>('#file-input');
+  const dropTarget = callbacks.dropTarget ?? mediaBarEl;
 
-  const modelLabel = document.createElement('label');
-  modelLabel.textContent = 'Model';
+  mediaBarEl.replaceChildren();
+
+  const uploadBtn = document.createElement('button');
+  uploadBtn.type = 'button';
+  uploadBtn.textContent = 'Upload video';
+  uploadBtn.addEventListener('click', () => fileInput?.click());
+
+  const divider1 = document.createElement('span');
+  divider1.className = 'media-bar-divider';
+  divider1.setAttribute('aria-hidden', 'true');
+
+  const modelField = document.createElement('label');
+  modelField.className = 'media-field';
+  const modelText = document.createElement('span');
+  modelText.textContent = 'Model';
   const modelSelect = document.createElement('select');
   modelSelect.setAttribute('aria-label', 'Transcription model');
   for (const model of [
-    [DEFAULT_MODEL_ID, 'Tiny (fast)'],
-    ['Xenova/whisper-base.en', 'Base (English)'],
+    [DEFAULT_MODEL_ID, 'Whisper Tiny'],
+    ['Xenova/whisper-base.en', 'Whisper Base'],
   ] as const) {
     const option = document.createElement('option');
     option.value = model[0];
     option.textContent = model[1];
     modelSelect.append(option);
   }
+  modelField.append(modelText, modelSelect);
+
+  const transcribeBtn = document.createElement('button');
+  transcribeBtn.type = 'button';
+  transcribeBtn.className = 'btn-primary';
+  transcribeBtn.textContent = 'Transcribe';
+  transcribeBtn.disabled = true;
 
   const liveButton = document.createElement('button');
   liveButton.type = 'button';
+  liveButton.className = 'live-mic-btn';
   liveButton.textContent = 'Live mic';
   let micStop: { stop(): void } | null = null;
 
   const cancelButton = document.createElement('button');
   cancelButton.type = 'button';
-  cancelButton.textContent = 'Cancel transcription';
-  cancelButton.disabled = true;
-  let abortController: AbortController | null = null;
+  cancelButton.className = 'btn-danger-outline';
+  cancelButton.textContent = 'Cancel';
+  cancelButton.hidden = true;
 
-  const progress = document.createElement('div');
+  const progress = document.createElement('span');
   progress.className = 'source-progress';
   progress.setAttribute('role', 'status');
   progress.setAttribute('aria-live', 'polite');
-  const setStatus = (text: string) => {
+  progress.textContent = 'Upload a video or click Load demo';
+
+  let abortController: AbortController | null = null;
+  let lastFile: File | null = null;
+
+  const setStatus = (text: string, isError = false, isActive = false) => {
     progress.textContent = text;
-    callbacks.onStatus?.(text);
+    progress.title = text;
+    progress.classList.toggle('is-error', isError);
+    progress.classList.toggle('is-active', isActive);
+    callbacks.onStatus?.(text, isError);
   };
+
+  const runTranscription = (file: File): void => {
+    if (location.protocol === 'file:') {
+      setStatus(
+        'Loaded video. For local Whisper transcription, serve this app with npm run dev or npx vite preview.',
+        false,
+      );
+      return;
+    }
+
+    abortController?.abort();
+    abortController = new AbortController();
+    const controller = abortController;
+    cancelButton.hidden = false;
+    transcribeBtn.disabled = true;
+    setStatus(`Decoding audio from ${file.name}...`, false, true);
+
+    void (async () => {
+      try {
+        const samples = await decodeTo16kMono(file);
+        if (controller.signal.aborted) return;
+
+        const suggestions = detectSoundEvents(samples, 16000);
+        store.set({ suggestions });
+
+        const modelLabel = modelSelect.value === DEFAULT_MODEL_ID ? 'Tiny' : 'Base';
+        setStatus(`Transcribing locally (${modelLabel})...`, false, true);
+        const words = await transcribeAudio(samples, {
+          modelId: modelSelect.value,
+          signal: controller.signal,
+          onProgress(progressUpdate) {
+            if (progressUpdate.phase === 'loading-model') {
+              setStatus(
+                `Downloading ${progressUpdate.file || 'model'} (${progressUpdate.progress.toFixed(0)}%)`,
+                false,
+                true,
+              );
+            } else if (progressUpdate.phase === 'transcribing') {
+              setStatus(`Transcribing locally (${modelLabel})...`, false, true);
+            } else {
+              setStatus('Transcription complete.', false, false);
+            }
+          },
+        });
+        if (controller.signal.aborted) return;
+        const current = store.get();
+        store.set({
+          project: { ...current.project, words: sortWordsByTime(words) },
+          selectedWordId: null,
+          selectedCaptionId: null,
+        });
+        setStatus(`Transcribed ${words.length} words from ${file.name}.`, false, false);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        const message = error instanceof Error ? error.message : String(error);
+        setStatus(`Could not transcribe: ${message}`, true, false);
+      } finally {
+        if (abortController === controller) {
+          abortController = null;
+          cancelButton.hidden = true;
+          transcribeBtn.disabled = !lastFile;
+        }
+      }
+    })();
+  };
+
+  transcribeBtn.addEventListener('click', () => {
+    if (lastFile) runTranscription(lastFile);
+  });
 
   liveButton.addEventListener('click', () => {
     if (micStop) {
       micStop.stop();
       micStop = null;
       liveButton.textContent = 'Live mic';
+      liveButton.classList.remove('is-recording');
       setStatus('Live mic stopped.');
       return;
     }
@@ -67,7 +167,10 @@ export function mountSource(
       webkitSpeechRecognition?: unknown;
     };
     if (!speechScope.SpeechRecognition && !speechScope.webkitSpeechRecognition) {
-      setStatus('Live mic needs speech recognition, which this browser does not support (try Chrome or Edge), or use file transcription instead.');
+      setStatus(
+        'Live mic needs Web Speech (try Chrome or Edge). Use file transcription or manual editing instead.',
+        true,
+      );
       return;
     }
 
@@ -84,116 +187,79 @@ export function mountSource(
         micFailed = true;
         micStop = null;
         liveButton.textContent = 'Live mic';
+        liveButton.classList.remove('is-recording');
         const message = error.message;
         if (message.includes('not-allowed') || message.includes('service-not-allowed')) {
-          setStatus('Microphone permission was denied. Allow mic access in browser settings, then try Live mic again.');
+          setStatus('Microphone permission denied. Allow mic access, then try Live mic again.', true);
         } else if (message.includes('audio-capture')) {
-          setStatus('No usable microphone was found. Connect a microphone, then try Live mic again.');
-        } else if (message.includes('does not support')) {
-          setStatus(message);
+          setStatus('No usable microphone found. Connect a mic and try again.', true);
         } else {
-          setStatus(`${message} Live mic is recoverable; try again or use file transcription.`);
+          setStatus(`${message}`, true);
         }
       },
     );
     micStop = micFailed ? null : handle;
     if (!micFailed) {
       liveButton.textContent = 'Stop mic';
-      setStatus('Listening from mic start (timestamps are approximate, not tied to video).');
+      liveButton.classList.add('is-recording');
+      setStatus('Listening from mic start (approximate timestamps).', false, true);
     }
   });
 
   cancelButton.addEventListener('click', () => {
     abortController?.abort();
     abortController = null;
-    cancelButton.disabled = true;
-    setStatus('Transcription cancelled. The partial work will not replace your transcript.');
+    cancelButton.hidden = true;
+    transcribeBtn.disabled = !lastFile;
+    setStatus('Transcription cancelled.');
   });
 
-  controls.append(modelLabel, modelSelect, liveButton, cancelButton, progress);
-  el.append(controls);
+  mediaBarEl.append(uploadBtn, divider1, modelField, transcribeBtn, liveButton, cancelButton, progress);
 
   const loadFile = (file: File): void => {
     if (micStop) {
       micStop.stop();
       micStop = null;
       liveButton.textContent = 'Live mic';
+      liveButton.classList.remove('is-recording');
     }
     if (!file.type.startsWith('video/') && !file.type.startsWith('audio/')) {
-      setStatus('Choose a video or audio file. Nothing was uploaded.');
+      setStatus('Choose a video or audio file. Nothing was uploaded.', true);
       return;
     }
 
+    lastFile = file;
+    transcribeBtn.disabled = false;
     const url = URL.createObjectURL(file);
     callbacks.onMediaUrl?.(url, file.name);
-    setStatus(`Loaded ${file.name}. Decoding audio locally...`);
-
-    abortController?.abort();
-    abortController = new AbortController();
-    const controller = abortController;
-    cancelButton.disabled = false;
-
-    void (async () => {
-      try {
-        const samples = await decodeTo16kMono(file);
-        if (controller.signal.aborted) return;
-
-        const suggestions = detectSoundEvents(samples, 16000);
-        store.set({ suggestions });
-
-        setStatus(`Transcribing locally with ${modelSelect.value === DEFAULT_MODEL_ID ? 'tiny' : 'base'}...`);
-        const words = await transcribeAudio(samples, {
-          modelId: modelSelect.value,
-          signal: controller.signal,
-          onProgress(progressUpdate) {
-            if (progressUpdate.phase === 'loading-model') {
-              setStatus(`Loading ${progressUpdate.file || 'model'}: ${progressUpdate.progress.toFixed(0)}%`);
-            } else if (progressUpdate.phase === 'transcribing') {
-              setStatus('Transcribing locally (one 16 kHz mono sample buffer)...');
-            } else {
-              setStatus('Transcription complete.');
-            }
-          },
-        });
-        if (controller.signal.aborted) return;
-        const current = store.get();
-        store.set({
-          project: { ...current.project, words: sortWordsByTime(words) },
-          selectedWordId: null,
-          selectedCaptionId: null,
-        });
-        setStatus(`Transcription complete: ${words.length} words.`);
-      } catch (error) {
-        if (controller.signal.aborted) return;
-        const message = error instanceof Error ? error.message : String(error);
-        setStatus(`Could not transcribe this file: ${message}. Manual editing remains available.`);
-      } finally {
-        if (abortController === controller) {
-          abortController = null;
-          cancelButton.disabled = true;
-        }
-      }
-    })();
+    runTranscription(file);
   };
 
   if (fileInput) {
     fileInput.addEventListener('change', () => {
       const file = fileInput.files?.[0];
       if (file) loadFile(file);
+      fileInput.value = '';
     });
   }
 
-  el.addEventListener('dragenter', (event) => {
+  let dragDepth = 0;
+  dropTarget.addEventListener('dragenter', (event) => {
     event.preventDefault();
-    el.classList.add('is-dragging');
+    dragDepth += 1;
+    dropTarget.classList.add('is-dragging');
   });
-  el.addEventListener('dragover', (event) => {
+  dropTarget.addEventListener('dragover', (event) => {
     event.preventDefault();
   });
-  el.addEventListener('dragleave', () => el.classList.remove('is-dragging'));
-  el.addEventListener('drop', (event) => {
+  dropTarget.addEventListener('dragleave', () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) dropTarget.classList.remove('is-dragging');
+  });
+  dropTarget.addEventListener('drop', (event) => {
     event.preventDefault();
-    el.classList.remove('is-dragging');
+    dragDepth = 0;
+    dropTarget.classList.remove('is-dragging');
     const file = event.dataTransfer?.files[0];
     if (file) loadFile(file);
   });
