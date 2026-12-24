@@ -1,4 +1,5 @@
 import './styles/app.css';
+import './styles/caption-styles.css';
 
 const dropzone = document.querySelector<HTMLDivElement>('#dropzone');
 const fileInput = document.querySelector<HTMLInputElement>('#file-input');
