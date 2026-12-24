@@ -1,0 +1,187 @@
+/*
+ * Caption overlay layout + the 6 in/out animations.
+ *
+ * Font scaling: `.stage` is a size container, so `1cqh` tracks the stage
+ * height at any size (incl. portrait). Word size =
+ * `--cap-font-size * stageHeight / 720` (FontSpec.size is px at 720p),
+ * matching the canvas exporter's `size * H / 720`.
+ *
+ * Motion: opacity/transform only, plus clip-path for mask-slide-up /
+ * typewriter (per spec). Single-run animations only — nothing here can
+ * repeat or flash (well under the 3 flashes/second ceiling). Motion-heavy
+ * keyframes live under `prefers-reduced-motion: no-preference`; the base
+ * styles are a plain 80ms fade used when reduced motion is requested.
+ */
+
+.stage {
+  container-type: size;
+}
+
+.caption-line {
+  position: absolute;
+  inset-inline: 4%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.1em 0.28em;
+  pointer-events: none;
+  text-align: center;
+}
+
+.caption-pos-bottom {
+  bottom: 8%;
+}
+
+.caption-pos-center {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.caption-pos-top {
+  top: 8%;
+}
+
+.caption-line .w {
+  /* Fallback for browsers without container units / a `.stage` ancestor. */
+  font-size: 44px;
+  font-size: calc(var(--cap-font-size, 44) * 1cqh / 7.2);
+  font-family: var(--cap-font-family, inherit);
+}
+
+.caption-line .w.is-active {
+  /* Karaoke highlight placeholder; style classes keep their own look. */
+  translate: 0 -0.04em;
+}
+
+/* --- Reduced-motion default: plain 80ms fade, no travel/scale/clip. --- */
+
+.anim-in-pop-in,
+.anim-in-fade-up,
+.anim-in-mask-slide-up,
+.anim-in-slam,
+.anim-in-typewriter,
+.anim-in-soft-scale {
+  animation-name: cap-fade-in;
+  animation-duration: 80ms;
+  animation-fill-mode: backwards;
+}
+
+.anim-out-pop-in,
+.anim-out-fade-up,
+.anim-out-mask-slide-up,
+.anim-out-slam,
+.anim-out-typewriter,
+.anim-out-soft-scale {
+  animation-name: cap-fade-out;
+  animation-duration: 80ms;
+  animation-fill-mode: backwards;
+}
+
+@keyframes cap-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes cap-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No stagger under reduced motion (also matches the renderer's 80ms
+     out-timer); overrides the inline animation-delay. */
+  .anim-in-pop-in,
+  .anim-in-fade-up,
+  .anim-in-mask-slide-up,
+  .anim-in-slam,
+  .anim-in-typewriter,
+  .anim-in-soft-scale,
+  .anim-out-pop-in,
+  .anim-out-fade-up,
+  .anim-out-mask-slide-up,
+  .anim-out-slam,
+  .anim-out-typewriter,
+  .anim-out-soft-scale {
+    animation-delay: 0ms !important;
+  }
+}
+
+/* --- Full motion (opt-in): durations from --anim-ms (120–600ms). --- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .anim-in-pop-in,
+  .anim-out-pop-in,
+  .anim-in-fade-up,
+  .anim-out-fade-up,
+  .anim-in-mask-slide-up,
+  .anim-out-mask-slide-up,
+  .anim-in-slam,
+  .anim-out-slam,
+  .anim-in-typewriter,
+  .anim-out-typewriter,
+  .anim-in-soft-scale,
+  .anim-out-soft-scale {
+    animation-duration: var(--anim-ms, 220ms);
+    animation-fill-mode: backwards;
+    animation-timing-function: ease-out;
+  }
+
+  /* Out animations are the in keyframes played in reverse. */
+  .anim-in-pop-in { animation-name: cap-pop-in; }
+  .anim-out-pop-in { animation-name: cap-pop-in; animation-direction: reverse; }
+
+  .anim-in-fade-up { animation-name: cap-fade-up; }
+  .anim-out-fade-up { animation-name: cap-fade-up; animation-direction: reverse; }
+
+  .anim-in-mask-slide-up { animation-name: cap-mask-slide-up; }
+  .anim-out-mask-slide-up { animation-name: cap-mask-slide-up; animation-direction: reverse; }
+
+  .anim-in-slam { animation-name: cap-slam; }
+  .anim-out-slam { animation-name: cap-slam; animation-direction: reverse; }
+
+  .anim-in-typewriter { animation-name: cap-typewriter; }
+  .anim-out-typewriter { animation-name: cap-typewriter; animation-direction: reverse; }
+
+  .anim-in-soft-scale { animation-name: cap-soft-scale; }
+  .anim-out-soft-scale { animation-name: cap-soft-scale; animation-direction: reverse; }
+
+  @keyframes cap-pop-in {
+    0% { opacity: 0; transform: scale(0.8); }
+    70% { opacity: 1; transform: scale(1.04); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  @keyframes cap-fade-up {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes cap-mask-slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+      clip-path: inset(100% 0 0 0);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  @keyframes cap-slam {
+    from { opacity: 0; transform: scale(1.15); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  @keyframes cap-typewriter {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0 0 0 0); }
+  }
+
+  @keyframes cap-soft-scale {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+  }
+}
