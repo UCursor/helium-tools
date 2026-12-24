@@ -1,63 +1,102 @@
-# Helium Tools
+<p align="center">
+  <img src="assets/logo.png" alt="Helium Tools Logo" width="96" height="96" />
+</p>
 
-A 100% local, in-browser captions studio built with Vite and strict TypeScript. Drop a video, transcribe locally with Whisper, edit word-level captions with trigger-word styles and `*sound*` cues, style everything with 31 approved presets and 6 in/out animations, and export burned-in video or SRT/VTT/JSON files.
+<h1 align="center">Helium Tools</h1>
 
-## Quick start
+<p align="center">
+  <strong>A 100% local, in-browser captions studio.</strong><br />
+  Upload a video → transcribe with Whisper right on your device → style, animate &amp; drag captions → export burned-in video or SRT/VTT/JSON.
+</p>
 
+<p align="center">
+  <a href="https://heliumtools.pages.dev"><strong>Live Studio → heliumtools.pages.dev</strong></a> ·
+  <a href="helium-tools.html">Standalone HTML</a> ·
+  <a href="#styles-31">31 Styles</a> ·
+  <a href="#animations-14">14 Animations</a> ·
+  <a href="LICENSE">MIT License</a>
+</p>
+
+---
+
+## Highlights
+
+- **100% Private & Local:** Audio, video, and captions never leave your browser. No server, no uploads, no accounts, no analytics.
+- **Fast Streaming Whisper Transcription:** Runs `@huggingface/transformers` inside an off-main-thread **Web Worker** in **15-second overlapping chunks**, so captions appear live as they generate while the UI stays smooth. Supports **Auto-detect** plus 13 languages and **Tiny / Base / Small** models.
+- **Direct Canvas Dragging & Guides:**
+  - **Drag** any caption to reposition globally with magnetic snapping guides (center H/V, thirds, safe zones)
+  - **`Ctrl` + Drag** for free pixel-exact placement (no snapping)
+  - **`Shift` + Drag** to reposition just a single word
+- **Word-by-Word Reveal & Per-Word Editing:** Progressive **One by one** reveal (or **All at once**), click any word to edit text, timing, font, style, and In/Out animation individually, plus **Solo**, **Apply line**, and **Undo/Redo** (`Ctrl+Z` / `Ctrl+Shift+Z`).
+- **Shorts, Square & Landscape Ready:** Dynamically locks canvas aspect ratio to `9:16`, `1:1`, `16:9`, or any native source resolution without stretching.
+- **Full Mobile Support:** Responsive single-column layout with sticky tabs, thumb-reachable Transcribe bar, horizontal swipeable transcript strip, safe-area padding, and `16px` inputs (no iOS auto-zoom).
+- **Flexible Exports:** Burned-in video (`Original`, `480p`, `720p`, `1080p`, `1440p`, `2160p`, `30/60 fps`, `4–50 Mbps`) plus **SRT**, **VTT**, and **JSON** project save/load.
+- **Pure OLED 2-Color UI:** Minimal `#000000` black & `#FFFFFF` white studio chrome with zero clutter.
+
+---
+
+## Styles (31)
+
+Searchable live `<canvas>` style swatches built with `Inclusive Sans` and custom font overrides:
+
+| Category | Styles |
+| --- | --- |
+| **Core** | `minded`, `normal` |
+| **Editorial** | `Paper Cutout`, `Double Ink`, `Boxed Duo` |
+| **Impact** | `Warning Red`, `Pure Brutal`, `Invert Flash`, `Heavy Block`, `Crimson Core`, `Bloodline` |
+| **OLED / Minimal** | `Whisper Light`, `Clean Underline`, `Quiet Bold` |
+| **Analog / Retro** | `Blueprint`, `Film Burn` |
+| **Comic / Halftone** | `Ink Bleed`, `Speech Bubble`, `Zine Cut`, `Chunky 3D Extrude` |
+| **Material / Chrome** | `Ice Glass`, `Copper Wire`, `Obsidian Gloss`, `Matte Clay`, `Frosted Slate`, `Bronze Plaque`, `Titanium`, `Ceramic White`, `Crimson Lacquer` |
+| **Kinetic** | `Rubber Pop`, `Mask Slide Up` |
+
+### Font Options
+
+Clean (`Inter`, `Inclusive Sans`, `DM Sans`, `Plus Jakarta Sans`), Grotesk (`Space Grotesk`, `Bricolage Grotesque`, `Syne`, `Archivo Black`), Display (`Bebas Neue`, `Oswald`, `Anton`), Playful (`Bangers`, `Luckiest Guy`, `Rubik Bubbles`, `Fredoka`, `Comic Neue`), Serif (`Playfair Display`), and Mono (`JetBrains Mono`, `Special Elite`).
+
+---
+
+## Animations (14)
+
+Separate **In** and **Out** animation pickers with **hover-to-play** live previews and adjustable duration (`120–700 ms`):
+
+`None` · `Pop` · `Rubber Pop` · `Mask Slide Up` · `Slide Down` · `Slide Left` · `Slide Right` · `Fade` · `Zoom Slam` · `Drop` · `Whip Skew` · `Blur Fade` · `Shake` · `Typewriter`
+
+Active-word emphasis modes: **Off** · **Scale** · **Lift** · **Glow**
+
+---
+
+## Keyboard Shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `Space` | Play / pause |
+| `←` / `→` | Seek −5s / +5s |
+| `[` / `]` | Nudge selected word −0.1s / +0.1s (`Shift` for ±0.5s) |
+| `Delete` | Delete selected word |
+| `Ctrl+Z` / `Ctrl+Shift+Z` | Undo / redo |
+| `Esc` | Deselect word |
+
+---
+
+## Run Locally
+
+### Option 1 — Standalone single-file HTML (zero install)
+Serve `helium-tools.html` over local HTTP (e.g. `npx serve .`) or open **[heliumtools.pages.dev](https://heliumtools.pages.dev)**.
+
+### Option 2 — Vite + TypeScript source app
 ```bash
 npm ci
-npm run dev
+npm run dev       # http://localhost:5173
+npm test          # Vitest unit tests
+npm run build     # Production build -> dist/
 ```
 
-Other scripts:
+### Deploy to Cloudflare Pages
+Upload **[heliumtools-pages.zip](heliumtools-pages.zip)** (or connect this repo with output directory `heliumtools-pages`) in **Cloudflare Dashboard → Workers & Pages → Pages**.
 
-- `npm test` — runs the Vitest unit test suite
-- `npm run build` — type-checks (`tsc -b`) and builds the production bundle into `dist/`
+---
 
-## Privacy & local-only design
+## License
 
-- Audio, video, and transcript data never leave your browser. There is no backend, no upload endpoint, and no analytics.
-- Project settings, words, styles, and trigger words autosave locally to `localStorage` under `helium-tools-project-v1` (debounced 400 ms). After reloading the page, reattach your video file manually to preview or export burned-in video.
-
-## Model download note
-
-- File transcription uses `@huggingface/transformers` v3 inside a Web Worker (with main-thread fallback) and is code-split out of the initial bundle.
-- Default model: `Xenova/whisper-tiny.en`. Optional model selector: `Xenova/whisper-base.en`.
-- The first run downloads the selected model weights from the configured CDN and caches them in the browser. Model-download progress is determinate per file; transcription runs with built-in 30 s / 5 s strided chunking on the decoded 16 kHz mono buffer.
-
-## Features
-
-- **1–9 words per caption** (default `2`); `*sound*` captions always form their own standalone line.
-- **31 approved caption styles** shared between the DOM overlay preview and the canvas export renderer.
-- **Trigger words** (whole-word, punctuation-stripped, case-insensitive) automatically switch to the special style (default `warning-red`; default base style `murdered`).
-- **Sound-event detection** suggests `*laughing*`, `*screaming*`, and `*music*` markers from decoded audio.
-- **Live mic dictation** (feature-detected Web Speech API; standalone clock from mic start).
-- **6 in/out animations** (`pop-in`, `fade-up`, `mask-slide-up`, `slam`, `typewriter`, `soft-scale`) with 120–600 ms duration (default 220 ms) and reduced-motion support.
-- **Burned-in video export** at `480p`, `720p`, `1080p`, `1440p`, or `source` (native capped at 2560 px), plus **SRT**, **VTT**, and **JSON** downloads.
-- **Try without a video:** click **Load demo captions** in the header to insert 12 sample words including trigger words and `*laughing*`.
-
-## Browser support
-
-- **Primary:** Chromium desktop (Chrome / Edge) over local `http://` for WebGPU/WASM Whisper, Web Speech live mic, and `MediaRecorder` MP4/WebM export with audio.
-- **Graceful fallbacks:** Firefox and Safari remain usable with WASM fallback, probed MIME types, and an explicit silent-export notice if audio capture is unavailable in that browser.
-
-## Keyboard shortcuts
-
-| Context | Shortcut | Action |
-| --- | --- | --- |
-| Player (outside inputs) | `Space` | Play / pause |
-| Player (outside inputs) | `ArrowLeft` / `ArrowRight` | Seek −5 s / +5 s |
-| Dropzone | `Enter` / `Space` | Open file picker |
-| Transcript word chip | `Enter` | Edit word text inline |
-| Transcript word chip | `[` / `]` | Nudge word timing |
-
-## Manual verification checklist
-
-Automated unit tests and production builds cannot exercise real browser media/hardware APIs. Verify these manually in a browser:
-
-1. Upload a local video and confirm Whisper model download, transcription, and word timestamps.
-2. Test `Xenova/whisper-base.en` switching and cancelling an in-flight transcription.
-3. Verify WebGPU → WASM fallback and offline/CDN-error recovery message.
-4. Test Live mic permission prompt, denial message, and live word insertion in Chrome/Edge.
-5. Verify burned-in export at `1080p` on both a 4K landscape video and a 9:16 portrait video (letterboxing, caption scale, audio sync, final container extension).
-6. Verify `prefers-reduced-motion: reduce` disables travel/scale/clip motion in the overlay and UI.
+Released under the [MIT License](LICENSE) — © 2026 [UCursor](https://github.com/UCursor).
