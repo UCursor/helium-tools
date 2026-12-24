@@ -670,3 +670,78 @@ dialog form {
   padding-inline: 8px;
   font-size: 11px;
 }
+
+.export-dialog-form {
+  display: grid;
+  gap: 14px;
+}
+
+.export-section {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 12px 0 0;
+}
+
+.export-section legend {
+  padding: 0 8px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.export-section label {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.export-section select {
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid var(--line);
+  padding-inline: 10px;
+  color: var(--ink);
+  background: #fffdf7;
+}
+
+.export-hint,
+.export-status,
+.export-notice {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.export-hint {
+  color: var(--muted);
+}
+
+.export-notice {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  color: var(--ink);
+  background: rgb(255 59 48 / 8%);
+}
+
+.export-actions,
+.export-format-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.export-actions button,
+.export-format-buttons button {
+  min-height: 36px;
+  padding-inline: 12px;
+}
+
+#export-progress {
+  width: 100%;
+  height: 10px;
+  accent-color: var(--accent);
+}

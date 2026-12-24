@@ -19,7 +19,7 @@
           <span class="brand-mark" aria-hidden="true"></span>
           <h1>Helium Tools</h1>
         </a>
-        <button class="header-action" type="button" aria-haspopup="dialog" aria-controls="export-dialog">
+        <button id="export-open-btn" class="header-action" type="button" aria-haspopup="dialog" aria-controls="export-dialog">
           Export
         </button>
       </header>
@@ -93,12 +93,40 @@
     </div>
 
     <dialog id="export-dialog" aria-labelledby="export-dialog-title">
-      <form method="dialog">
+      <form method="dialog" class="export-dialog-form">
         <div class="dialog-heading">
           <h2 id="export-dialog-title">Export</h2>
-          <button class="dialog-close" value="cancel" aria-label="Close export dialog">×</button>
+          <button class="dialog-close" type="submit" value="cancel" aria-label="Close export dialog">×</button>
         </div>
-        <p>Export options will appear here.</p>
+
+        <fieldset class="export-section">
+          <legend>Burned-in video</legend>
+          <label for="export-preset">Resolution preset</label>
+          <select id="export-preset" name="preset">
+            <option value="480p">480p (854×480 · 2.5 Mbps)</option>
+            <option value="720p">720p (1280×720 · 5 Mbps)</option>
+            <option value="1080p" selected>1080p (1920×1080 · 10 Mbps)</option>
+            <option value="1440p">1440p (2560×1440 · 18 Mbps)</option>
+            <option value="source">Source (native size · 12 Mbps)</option>
+          </select>
+          <p class="export-hint">Records locally in real time (1×). Keep this tab open until export finishes.</p>
+          <div class="export-actions">
+            <button id="export-video-btn" class="header-action" type="button">Export video</button>
+            <button id="export-cancel-btn" type="button" disabled>Cancel</button>
+          </div>
+          <progress id="export-progress" max="1" value="0" aria-label="Export progress" hidden></progress>
+          <p id="export-audio-notice" class="export-notice" role="status" hidden></p>
+          <p id="export-status" class="export-status" role="status" aria-live="polite"></p>
+        </fieldset>
+
+        <fieldset class="export-section">
+          <legend>Caption &amp; project files</legend>
+          <div class="export-format-buttons">
+            <button id="export-srt-btn" type="button">Download SRT</button>
+            <button id="export-vtt-btn" type="button">Download VTT</button>
+            <button id="export-json-btn" type="button">Download JSON</button>
+          </div>
+        </fieldset>
       </form>
     </dialog>
 
