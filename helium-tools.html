@@ -1283,9 +1283,8 @@ header {
           <summary style="cursor:pointer;user-select:none;padding:2px 0;color:var(--muted)">More options</summary>
           <div style="display:flex;flex-direction:column;gap:7px;padding-top:6px">
             <div class="tx-row">
-              <select id="txDevice" aria-label="Compute engine">
+              <select id="txDevice" aria-label="Compute engine" hidden>
                 <option value="wasm" selected>Engine: CPU (reliable)</option>
-                <option value="webgpu">Engine: WebGPU (experimental)</option>
               </select>
               <select id="txChunk" aria-label="Chunk length">
                 <option value="10">Chunks: 10s (fastest)</option>
@@ -2744,8 +2743,8 @@ header {
           }
         } catch {}
 
-        // Default to CPU (WASM) with q8: WebGPU stalls/hangs in Chrome/Edge on transformers.js@3.7.2
-        let useDevice = devicePref === 'webgpu' ? 'webgpu' : 'wasm';
+        // Always use CPU (WASM) with q8: WebGPU stalls/breaks on transformers.js@3.7.2
+        let useDevice = 'wasm';
         const dtype = 'q8';
         const key = model + '|' + useDevice + '|' + dtype;
         let activeBackend = useDevice === 'webgpu' ? 'GPU' : 'CPU';
