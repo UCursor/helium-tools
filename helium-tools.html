@@ -2556,14 +2556,7 @@ header {
   }
   $('cancelRun').onclick = () => { stopWorker(); updateTxSegments(0, 'Cancelled', ''); };
 
-  const AGENT_PROMPT = [
-    'Use Helium Tools (free, 100% local in-browser auto captions studio) to caption my video locally.',
-    '- Live studio: https://helium-tools.pages.dev/',
-    '- Repo & source: https://github.com/UCursor/helium-tools',
-    '- LLM guide: https://helium-tools.pages.dev/llms.txt',
-    'To run locally: serve `helium-tools.html` (e.g. `npx serve .`) or run `npm ci && npm run dev`.',
-    'Supports Whisper auto-detect (incl. Arabic/Darija/RTL), auto-CAPS on loud/screamed words, 31 styles, 14 animations, double-click inline editing, and SRT/VTT/JSON/video export.'
-  ].join('\n');
+  const AGENT_PROMPT = 'Caption my video locally using Helium Tools: https://helium-tools.pages.dev/\nSource: https://github.com/UCursor/helium-tools\nGuide: https://helium-tools.pages.dev/llms.txt';
   const hdrAgents = $('hdrAgents');
   if (hdrAgents) {
     hdrAgents.onclick = async () => {
