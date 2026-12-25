@@ -1,12 +1,26 @@
 # Helium Tools
 
-> Free, private, in-browser auto captions studio powered by local Whisper transcription. Videos and audio never leave the browser.
+> Free, open-source, 100% local in-browser auto captions studio powered by Whisper. Free to use for both personal and commercial projects under the MIT License. Videos and audio never leave your device.
 
-Helium Tools transcribes video or audio locally using WebAssembly Whisper models (`@huggingface/transformers`), styles captions with 31 presets and 14 In/Out animations, supports Arabic/Darija/RTL and multi-language auto-detection, auto-uppercases loud or screamed words, allows inline double-click caption editing, and exports SRT, VTT, JSON, or burned-in video.
+Helium Tools runs entirely in your web browser with zero uploads, zero accounts, zero watermarks, and zero usage limits.
+
+## Key Features
+
+- **100% Free & Local Privacy:** Audio, video, and captions are processed on your own device (works on desktop, laptop, and mobile). Free for personal and commercial use (MIT License).
+- **Local Whisper Transcription:** Choice of `Tiny (40 MB)`, `Base (75 MB)`, `Small (240 MB)`, and `Large v3 Turbo (~1 GB)` cached locally in the browser, with streaming chunk progress, CPU/WASM reliability (optional WebGPU), silent-chunk skipping, and a **Delete cached models** button.
+- **Arabic, Darija & Multilingual Support:** Single unified `Arabic` option (supports MSA, Darija, Egyptian, and Levantine) plus `Auto-detect` with Arabic script locking, full RTL rendering, 13 essential languages, and optional Translate to English.
+- **Auto-Correct & Loud = CAPS:** Built-in English and Arabic text cleanup (contractions, stray tokens, stutters) and automatic UPPERCASE emphasis for loud or screamed speech (toggleable).
+- **31 Caption Styles + Custom Builder:** Includes curated presets, a compact **Custom style** builder (solid fill, gradient, outline, stroke width, pill background, Copy code JSON), and **28 Google Fonts** (including 9 Arabic fonts: Alexandria, Lalezar, Changa, IBM Plex Sans Arabic, Readex Pro, Cairo, Tajawal, El Messiri, Aref Ruqaa) plus custom `.ttf`/`.otf`/`.woff2` font upload.
+- **14 In / Out Animations & Direct Editing:** Separate In/Out animation pickers with live hover previews, word-by-word reveal, drag-and-drop positioning with snapping guides, safe screen-edge clamping (16:9, 1:1, 9:16 Shorts), double-click inline word editing, and Undo/Redo.
+- **Flexible Input & Export:** Accepts video, audio (`.mp3`, `.wav`, `.m4a`, `.aac`, `.ogg`, `.flac`, `.opus`, `.weba`), and `.zip` archives containing media (unzipped locally). Export **SRT**, **VTT**, **JSON**, burned-in video, or **shareable preset links** (`#preset=...`).
+
+## License
+
+- **MIT License** — Free for personal and commercial use, modification, and redistribution. Copyright (c) 2026 UCursor.
 
 ## Links
 
-- [Helium Tools Web App](https://helium-tools.pages.dev/): Launch the free local auto captions studio in any modern browser.
+- [Helium Tools Web App](https://helium-tools.pages.dev/): Launch the free local auto captions studio.
 - [GitHub Repository](https://github.com/UCursor/helium-tools): Source code (MIT License).
-- [Third-Party Notices](https://github.com/UCursor/helium-tools/blob/main/THIRD_PARTY_NOTICES.md): Runtime and CDN dependency licenses.
+- [Third-Party Notices](https://github.com/UCursor/helium-tools/blob/main/THIRD_PARTY_NOTICES.md): Runtime and CDN dependency attributions.
 - [Sitemap](https://helium-tools.pages.dev/sitemap.xml): XML sitemap for search engines.

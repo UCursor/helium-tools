@@ -1,7 +1,7 @@
 {
   "specVersion": "1.0",
   "name": "Helium Tools",
-  "description": "Free, 100% local in-browser auto captions studio powered by Whisper.",
+  "description": "Free, open-source (MIT License), 100% local in-browser auto captions studio for personal and commercial use. Powered by local Whisper transcription with Arabic/Darija/RTL support, 31 styles, 14 animations, custom font/style builder, shareable presets, and SRT/VTT/JSON/video export.",
   "url": "https://helium-tools.pages.dev/",
   "entries": [
     {
@@ -9,21 +9,21 @@
       "name": "Helium Tools Studio",
       "type": "webapp",
       "url": "https://helium-tools.pages.dev/",
-      "description": "In-browser auto captions studio with local Whisper transcription, 31 styles, 14 animations, and SRT/VTT/JSON/video export."
+      "description": "Free for personal and commercial use (MIT). Local Whisper transcription (Tiny, Base, Small, Large v3 Turbo), Arabic & Darija RTL + 9 Arabic fonts, auto-correct, Loud=CAPS, 31 styles, custom font/style builder, 14 animations, zip/audio/video support, shareable preset links, and burned-in video/SRT/VTT/JSON export."
     },
     {
       "id": "helium-tools-llms",
       "name": "LLM Guide",
       "type": "llms-txt",
       "url": "https://helium-tools.pages.dev/llms.txt",
-      "description": "Plain-text guide for AI agents using Helium Tools."
+      "description": "Structured plain-text feature summary and MIT license guide for AI agents and search crawlers."
     },
     {
       "id": "helium-tools-repo",
       "name": "Source Repository",
       "type": "repository",
       "url": "https://github.com/UCursor/helium-tools",
-      "description": "MIT-licensed source code and documentation."
+      "description": "MIT-licensed source code — free for personal and commercial use."
     }
   ]
 }
