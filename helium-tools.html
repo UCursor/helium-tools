@@ -3323,7 +3323,7 @@ header {
   // --- Real Paper Shaders WebGL2 Heatmap (https://shaders.paper.design/heatmap) ---
   const initPaperShaders = async () => {
     try {
-      const mod = await import('https://cdn.jsdelivr.net/npm/@paper-design/shaders/+esm');
+      const mod = await import('https://cdn.jsdelivr.net/npm/@paper-design/shaders@0.0.84/+esm');
       const { ShaderMount, heatmapFragmentShader, toProcessedHeatmap, getShaderColorFromString, ShaderFitOptions } = mod;
       if (!ShaderMount || !heatmapFragmentShader || !toProcessedHeatmap) return;
 

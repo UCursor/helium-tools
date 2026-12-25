@@ -10,20 +10,21 @@ This file covers the **runtime and CDN dependencies actually used or loaded** by
 |---|---|---|---|
 | [`@huggingface/transformers`](https://github.com/huggingface/transformers.js) | `3.7.2` (CDN worker) / `^3.8.1` (`package.json`) | Apache-2.0 | Local in-browser Whisper transcription |
 | [`onnxruntime-web`](https://github.com/microsoft/onnxruntime) | `1.22.0-dev.20250409-89f8206ba4` | MIT | WebAssembly runtime used by `@huggingface/transformers` |
-| [`@paper-design/shaders`](https://shaders.paper.design) | unpinned (`+esm` CDN) | Apache-2.0 | WebGL2 Heatmap button effect (recommended to pin an explicit version in future updates) |
+| [`@paper-design/shaders`](https://shaders.paper.design) | `0.0.84` (pinned CDN) | Apache-2.0 | WebGL2 Heatmap button effect |
 
 ## Runtime-Fetched Models & Fonts (Not Bundled)
 
-- **Whisper models (fetched at runtime from Hugging Face):** `onnx-community/whisper-{tiny,base,small,medium,large-v3-turbo}_timestamped` and `Xenova/whisper-{tiny,base}.en`. Model weights are not bundled in this repo; refer to each Hugging Face model card for its license terms.
-- **Google Fonts (loaded via `fonts.googleapis.com` CDN):** Font binaries are not bundled in `heliumtools-pages/`. If self-hosting any font files, verify each family's SIL Open Font License (OFL-1.1) terms on Google Fonts.
+- **Whisper models (fetched at runtime from Hugging Face):** `onnx-community/whisper-{tiny,base,small,large-v3-turbo}_timestamped` and `Xenova/whisper-{tiny,base}.en`. Weights are not bundled in this repo; refer to each Hugging Face model card for its license terms.
+- **Google Fonts (loaded via `fonts.googleapis.com` CDN):** 28 font families (including 9 Arabic fonts). Font binaries are not bundled in `heliumtools-pages/`; verify individual SIL Open Font License (OFL-1.1) terms if self-hosting.
 
 ## Node-Only Optional Dependency Note
 
-- **`sharp` / `@img/sharp-libvips-*` (`LGPL-3.0-or-later`):** Pulled in transitively as optional Node.js dependencies of `@huggingface/transformers`. They are **not** bundled or shipped in the static browser build (`heliumtools-pages/` or `dist/`).
+- **`sharp` / `@img/sharp-libvips-*` (`LGPL-3.0-or-later`):** Pulled in transitively as optional Node.js dependencies of `@huggingface/transformers`. **Not** bundled or shipped in the static browser build (`heliumtools-pages/` or `dist/`).
 
-## Project Assets
+## Project Assets & Vendor Trademarks
 
-- `assets/logo.png`, `assets/favicon.png`, `assets/demo.wav`, `heliumtools-pages/demo.wav`, and inline SVG icons are project-owned assets provided by the repository owner.
+- **Project-owned:** `assets/logo.png`, `assets/favicon.png`, `assets/demo.wav`, `heliumtools-pages/demo.wav`, `assets/previews/studio-desktop.png`, and inline UI SVG icons.
+- **Third-party brand marks (NOT MIT):** Inline SVGs inside the top-right **Agents** button represent **Claude** (Anthropic, Inc.), **Cursor** (Anysphere, Inc.), and **ChatGPT** (OpenAI, Inc.) and remain subject to each vendor's trademark/brand guidelines.
 
 ---
 
