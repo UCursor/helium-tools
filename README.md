@@ -41,6 +41,10 @@
 
 ## Styles (31)
 
+<p align="center">
+  <img src="assets/previews/styles-gallery.png" alt="Helium Tools 31 Caption Styles Gallery" width="100%" />
+</p>
+
 Searchable live `<canvas>` style swatches built with `Inclusive Sans` and custom font overrides:
 
 | Category | Styles |
@@ -61,6 +65,10 @@ Clean (`Inter`, `Inclusive Sans`, `DM Sans`, `Plus Jakarta Sans`), Grotesk (`Spa
 ---
 
 ## Animations (14)
+
+<p align="center">
+  <img src="assets/previews/animations-showcase.png" alt="Helium Tools 14 In/Out Animations" width="100%" />
+</p>
 
 Separate **In** and **Out** animation pickers with **hover-to-play** live previews and adjustable duration (`120–700 ms`):
 
