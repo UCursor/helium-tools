@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "name": "Helium Tools",
+  "description": "Free, 100% local in-browser auto captions studio powered by Whisper.",
+  "url": "https://helium-tools.pages.dev/",
+  "resources": [
+    {
+      "type": "llms_txt",
+      "url": "https://helium-tools.pages.dev/llms.txt"
+    },
+    {
+      "type": "sitemap",
+      "url": "https://helium-tools.pages.dev/sitemap.xml"
+    },
+    {
+      "type": "repository",
+      "url": "https://github.com/UCursor/helium-tools"
+    }
+  ]
+}
