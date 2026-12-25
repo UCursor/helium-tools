@@ -1205,6 +1205,7 @@ header {
               <label class="btn" for="jsonIn">Load JSON</label>
               <input id="jsonIn" type="file" accept=".json,application/json" hidden />
             </div>
+            <button id="sharePreset" type="button" class="btn btn-ghost" style="width:100%;justify-content:center;margin-top:8px;border:1px solid var(--line)">Share preset link</button>
           </div>
 
           <div class="sec">
@@ -1217,17 +1218,16 @@ header {
       <div class="tx-dock">
         <div class="tx-row">
           <select id="model" aria-label="Transcription model">
-            <option value="tiny">Fast (Tiny · 40 MB)</option>
-            <option value="base" selected>Balanced (Base · 75 MB)</option>
-            <option value="small">Accurate (Small · 240 MB)</option>
-            <option value="medium">High (Medium · 650 MB)</option>
-            <option value="large-v3-turbo">Best (Large v3 Turbo · 725 MB)</option>
+            <option value="tiny">Tiny · 40 MB (fastest)</option>
+            <option value="base" selected>Base · 75 MB (default)</option>
+            <option value="small">Small · 240 MB (better)</option>
+            <option value="large-v3-turbo">Large v3 Turbo · 725 MB</option>
           </select>
           <select id="lang" aria-label="Audio language">
             <option value="auto" selected>Auto-detect</option>
-            <option value="english">English</option>
-            <option value="arabic">Arabic</option>
             <option value="darija">Darija (Maghrebi)</option>
+            <option value="arabic">Arabic</option>
+            <option value="english">English</option>
             <option value="arabic-eg">Egyptian Arabic</option>
             <option value="arabic-lev">Levantine Arabic</option>
             <option value="french">French</option>
@@ -1251,7 +1251,7 @@ header {
           </select>
         </div>
         <div id="txModelWarn" role="alert" hidden style="font-size:11px;line-height:1.35;color:#ffd8a8;background:rgba(255,170,60,.12);border:1px solid rgba(255,170,60,.32);border-radius:8px;padding:7px 9px">
-          First time downloads ~650-725 MB into your browser cache and may take several minutes. Works fast and smoothly after the first run.
+          First time downloads ~725 MB into your browser cache and may take several minutes. Works fast and smoothly after the first run.
         </div>
         <details id="txOpts" style="font-size:11.5px;color:var(--ink2)">
           <summary style="cursor:pointer;user-select:none;padding:2px 0;color:var(--muted)">More options</summary>
@@ -1278,6 +1278,7 @@ header {
                 Loud = CAPS
               </label>
             </div>
+            <button id="clearModels" type="button" class="btn btn-ghost btn-xs" style="width:100%;justify-content:center;color:var(--muted);border:1px solid var(--line)">Delete cached models</button>
           </div>
         </details>
         <div class="tx-actions">
@@ -1501,9 +1502,61 @@ header {
     }, 350);
   }
 
+  const PRESET_KEYS = ['n', 'defStyle', 'defFont', 'inAnim', 'outAnim', 'revealMode', 'animDur', 'karaoke', 'size', 'posX', 'posY', 'gap', 'brkPunct', 'outlineMul', 'track', 'caseMode'];
+
   function loadSaved() {
-    // Always start with a clean session on refresh.
+    // Always start with a clean session on refresh, except explicit #preset=... share links.
     try { localStorage.removeItem(SAVE_KEY); } catch {}
+    try {
+      const m = location.hash.match(/^#preset=([A-Za-z0-9\-_]+)$/);
+      if (!m) return;
+      const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+      const pad = b64 + '==='.slice((b64.length + 3) % 4);
+      const parsed = JSON.parse(decodeURIComponent(escape(atob(pad))));
+      if (parsed && typeof parsed === 'object') {
+        for (const k of PRESET_KEYS) {
+          if (k in parsed) state[k] = parsed[k];
+        }
+        setTimeout(() => toast('Loaded shared caption preset'), 300);
+      }
+    } catch {}
+  }
+
+  if ($('sharePreset')) {
+    $('sharePreset').onclick = async () => {
+      try {
+        const preset = {};
+        for (const k of PRESET_KEYS) preset[k] = state[k];
+        const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(preset))))
+          .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        const url = location.origin + location.pathname + '#preset=' + b64;
+        await navigator.clipboard.writeText(url);
+        toast('Copied shareable preset link');
+      } catch {
+        toast('Could not copy preset link', true);
+      }
+    };
+  }
+
+  if ($('clearModels')) {
+    $('clearModels').onclick = async () => {
+      try {
+        stopWorker();
+        let removed = 0;
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          for (const k of keys) {
+            if (/transformers|huggingface|onnx|whisper/i.test(k)) {
+              await caches.delete(k);
+              removed++;
+            }
+          }
+        }
+        toast(removed ? 'Deleted cached models' : 'No cached models found');
+      } catch {
+        toast('Could not clear model cache', true);
+      }
+    };
   }
 
   function pushUndo() {
@@ -2646,6 +2699,7 @@ header {
         const allWords = [];
         const txTask = task === 'translate' ? 'translate' : 'transcribe';
 
+        let autoLockedLang = null;
         for (let ci = 0; ci < totalChunks; ci++) {
           if (cancelled) return;
           const startSample = ci * STEP;
@@ -2671,7 +2725,9 @@ header {
             'arabic-eg': 'arabic',
             'arabic-lev': 'arabic'
           };
-          const resolvedLang = (language && language !== 'auto') ? (langAlias[language] || language) : null;
+          const resolvedLang = (language && language !== 'auto')
+            ? (langAlias[language] || language)
+            : autoLockedLang;
           if (resolvedLang) opts.language = resolvedLang;
           const chunkView = audio.subarray(startSample, endSample);
           // Skip silent chunks (zero quality loss, instant speedup on pauses/dead air)
@@ -2715,6 +2771,10 @@ header {
             }));
           }
 
+          if (!autoLockedLang && (!language || language === 'auto')) {
+            const joined = chunkWords.map(w => w.t).join(' ');
+            if (/[\\u0600-\\u06FF]/.test(joined)) autoLockedLang = 'arabic';
+          }
           // Seam dedupe: skip words overlapping the already emitted previous chunk end
           const lastEnd = allWords.length ? allWords[allWords.length - 1].e - 0.14 : -1;
           const fresh = ci === 0 ? chunkWords : chunkWords.filter(w => w.s >= lastEnd);
@@ -2762,7 +2822,7 @@ header {
   const syncModelWarn = () => {
     const m = $('model').value;
     const w = $('txModelWarn');
-    if (w) w.hidden = !(m === 'medium' || m === 'large-v3-turbo');
+    if (w) w.hidden = m !== 'large-v3-turbo';
   };
   $('model').addEventListener('change', syncModelWarn);
   syncModelWarn();
