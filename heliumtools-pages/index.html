@@ -2719,7 +2719,13 @@ header {
           : model === 'base' ? 'Base' : 'Tiny';
 
         self.postMessage({ type: 'stage', frac: 0.03, text: 'Preparing ' + label + '…', stat: isLarge ? 'first load may take minutes' : '', pulse: true });
-        const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2');
+        const { pipeline, env } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2');
+        try {
+          if (env && env.backends && env.backends.onnx && env.backends.onnx.wasm) {
+            const cores = (self.navigator && self.navigator.hardwareConcurrency) || 2;
+            env.backends.onnx.wasm.numThreads = self.crossOriginIsolated ? Math.max(1, Math.min(4, cores - 1)) : 1;
+          }
+        } catch {}
 
         let useDevice = 'wasm';
         if (devicePref === 'webgpu') useDevice = 'webgpu';
@@ -3119,10 +3125,17 @@ header {
             fallbackAudio = null;
             state.words = m.words;
             sortWords();
-            onChange(true);
+            dirty = true;
+            if (!window._txRaf) {
+              window._txRaf = requestAnimationFrame(() => {
+                window._txRaf = 0;
+                renderWords();
+              });
+            }
             updateTxSegments(0.30 + (m.ci / m.total) * 0.70, `Generated ${m.ci}/${m.total}${m.backend ? ' · ' + m.backend : ''}`, `${m.words.length} words`, m.ci < m.total);
           } else if (m.type === 'done') {
             fallbackAudio = null;
+            onChange(true);
             const secs = Math.max(1, Math.round((Date.now() - txStartTime) / 1000));
             finishTx();
             updateTxSegments(1, `Done in ${secs}s${m.backend ? ' (' + m.backend + ')' : ''}`, `${m.count} words`);
@@ -3258,10 +3271,10 @@ header {
           $('expFill').style.width = `${pct}%`;
         }
       }
-      if (playing && nowMs - lastCapHighlight > 140) { lastCapHighlight = nowMs; renderWords(); }
+      if (playing && nowMs - lastCapHighlight > (transcribing ? 320 : 140)) { lastCapHighlight = nowMs; renderWords(); }
     }
 
-    if (lastActiveTab === 'motion') renderAnimPreviews(nowMs);
+    if (lastActiveTab === 'motion' && !transcribing) renderAnimPreviews(nowMs);
     requestAnimationFrame(tick);
   }
 
@@ -3359,6 +3372,7 @@ header {
       }
       if (upBtn && upMount) {
         const triggerPulse = () => {
+          if (document.hidden || transcribing) return;
           upBtn.classList.add('hm-active');
           upMount.setSpeed(1);
           setTimeout(() => {
