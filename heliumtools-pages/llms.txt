@@ -12,7 +12,9 @@ Helium Tools runs entirely in your web browser with zero uploads, zero accounts,
 - **Auto-Correct & Optional Loud = CAPS:** Built-in English and Arabic rule-based auto-correct (0 MB, instant) and optional UPPERCASE emphasis for loud/screamed speech (**OFF by default**).
 - **31 Caption Styles + Custom Builder:** Includes curated presets, a compact **Custom style** builder (solid fill, gradient, outline, stroke width, pill background, Copy code JSON), and **28 Google Fonts** (including 9 Arabic fonts: Alexandria, Lalezar, Changa, IBM Plex Sans Arabic, Readex Pro, Cairo, Tajawal, El Messiri, Aref Ruqaa) plus custom `.ttf`/`.otf`/`.woff2` font upload.
 - **14 In / Out Animations & Direct Editing:** Separate In/Out animation pickers with live hover previews, word-by-word reveal, drag-and-drop positioning with snapping guides, safe screen-edge clamping (16:9, 1:1, 9:16 Shorts), double-click inline word editing, collapsible right sidebar, and Undo/Redo.
-- **Flexible Input & Export:** Accepts video, audio (`.mp3`, `.wav`, `.m4a`, `.aac`, `.ogg`, `.flac`, `.opus`, `.weba`), and `.zip` archives containing media (unzipped locally). Export **SRT**, **VTT**, **JSON**, burned-in video, or **shareable preset links** (`#preset=...`).
+- **Flexible Input & Export:** Accepts video, audio (`.mp3`, `.wav`, `.m4a`, `.aac`, `.ogg`, `.flac`, `.opus`, `.weba`), `.zip` archives containing media (unzipped locally with Central Directory + streaming decompression), and **SRT/VTT subtitle import**. Export **SRT**, **VTT**, styled **ASS** (for fast offline rendering in ffmpeg/DaVinci/Premiere), **JSON**, burned-in video, or **shareable preset links** (`#preset=...`).
+- **Productivity Tools:** Find & Replace in transcript, global timing shift (`-0.1s` / `+0.1s`), **Tidy** overlaps/clamping, and a keyboard shortcuts guide (`?`).
+- **Multi-Threaded Local Performance:** `COOP`/`COEP` headers enable multi-threaded WASM on desktop, paired with 80 Hz high-pass + normalization audio preprocessing, silence-aware chunk splitting, decoded PCM caching, and an fps-locked export scheduler.
 
 ## How-To Guides (For Users, Google AI Overviews & Brave Summarizer)
 

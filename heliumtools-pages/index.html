@@ -867,7 +867,7 @@ header {
   }
   .tabs {
     position: sticky;
-    top: 48px;
+    top: calc(48px + env(safe-area-inset-top));
     z-index: 30;
     height: 42px;
   }
@@ -1045,10 +1045,18 @@ header {
             <span id="trCount" class="tr-count">Empty</span>
           </div>
           <div class="tr-tools">
-            <input id="search" class="tr-search" type="search" placeholder="Filter words…" aria-label="Filter transcript" />
+            <input id="search" class="tr-search" type="search" placeholder="Search words…" aria-label="Search transcript" />
+            <button id="toggleReplace" class="btn btn-xs btn-ghost" title="Find &amp; replace">Replace</button>
+            <button id="shiftBack" class="btn btn-xs btn-ghost" title="Shift all captions -0.1s">-0.1s</button>
+            <button id="shiftFwd" class="btn btn-xs btn-ghost" title="Shift all captions +0.1s">+0.1s</button>
+            <button id="tidyTimes" class="btn btn-xs btn-ghost" title="Fix overlaps &amp; clamp timings">Tidy</button>
             <button id="add" class="btn btn-xs btn-ghost"><svg class="ico sm" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Word</button>
             <button id="clearWords" class="btn btn-xs btn-ghost">Clear</button>
           </div>
+        </div>
+        <div id="replaceRow" hidden style="display:flex;gap:6px;padding:0 12px 8px;align-items:center">
+          <input id="replaceWith" class="tr-search" type="text" placeholder="Replace with…" aria-label="Replace text" style="flex:1;min-width:100px" />
+          <button id="replaceAllBtn" class="btn btn-xs" type="button">Replace all</button>
         </div>
         <div id="words"></div>
       </section>
@@ -1286,9 +1294,10 @@ header {
             <div class="two-col">
               <button id="srt" class="btn">SRT</button>
               <button id="vtt" class="btn">VTT</button>
+              <button id="ass" class="btn">ASS</button>
               <button id="jsonOut" class="btn">Save JSON</button>
-              <label class="btn" for="jsonIn">Load JSON</label>
-              <input id="jsonIn" type="file" accept=".json,application/json" hidden />
+              <label class="btn" for="jsonIn" style="grid-column:1 / -1;justify-content:center">Load JSON / SRT / VTT</label>
+              <input id="jsonIn" type="file" accept=".json,.srt,.vtt,application/json,text/vtt" hidden />
             </div>
             <button id="sharePreset" type="button" class="btn btn-ghost" style="width:100%;justify-content:center;margin-top:8px;border:1px solid var(--line)">Share preset link</button>
           </div>
@@ -1330,7 +1339,7 @@ header {
         <details id="txOpts" style="font-size:11.5px;color:var(--ink2)">
           <summary style="cursor:pointer;user-select:none;padding:2px 0;color:var(--muted)">More options</summary>
           <div style="display:flex;flex-direction:column;gap:7px;padding-top:6px">
-            <div class="tx-row">
+            <div class="tx-row" style="grid-template-columns:1fr">
               <select id="txDevice" aria-label="Compute engine" hidden>
                 <option value="wasm" selected>Engine: CPU (reliable)</option>
               </select>
@@ -1373,6 +1382,23 @@ header {
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<dialog id="shortcutsModal" style="width:min(420px,calc(100vw - 24px));padding:18px;border:1px solid var(--line2);border-radius:14px;background:#000;color:#fff;box-shadow:0 24px 64px rgba(0,0,0,.85)">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+    <h3 style="margin:0;font-size:15px;font-weight:700">Keyboard Shortcuts</h3>
+    <button id="closeShortcuts" type="button" class="btn btn-ghost btn-icon" aria-label="Close"><svg class="ico sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+  <div style="display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:12px;color:var(--ink2)">
+    <kbd style="color:#fff;font-family:monospace">Space</kbd><span>Play / pause</span>
+    <kbd style="color:#fff;font-family:monospace">← / →</kbd><span>Seek −5s / +5s</span>
+    <kbd style="color:#fff;font-family:monospace">[ / ]</kbd><span>Nudge word ±0.1s (Shift ±0.5s)</span>
+    <kbd style="color:#fff;font-family:monospace">Delete</kbd><span>Delete selected word</span>
+    <kbd style="color:#fff;font-family:monospace">Ctrl+Z / Shift+Z</kbd><span>Undo / redo</span>
+    <kbd style="color:#fff;font-family:monospace">Double-click</kbd><span>Edit word directly on video</span>
+    <kbd style="color:#fff;font-family:monospace">Ctrl / Shift + Drag</kbd><span>Free place / move 1 word</span>
+    <kbd style="color:#fff;font-family:monospace">?</kbd><span>Show this guide</span>
+  </div>
+</dialog>
 
 <dialog id="licenseModal" style="width:min(480px,calc(100vw - 24px));padding:18px;border:1px solid var(--line2);border-radius:14px;background:#000;color:#fff;box-shadow:0 24px 64px rgba(0,0,0,.85)">
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
@@ -1598,6 +1624,11 @@ header {
         for (const k of PRESET_KEYS) {
           if (k in parsed) state[k] = parsed[k];
         }
+        if (parsed.customStyle && typeof parsed.customStyle === 'object') {
+          state.customStyle = parsed.customStyle;
+          S['Custom'] = makePreset('Custom', parsed.customStyle);
+          if (!STYLE_KEYS.includes('Custom')) STYLE_KEYS.unshift('Custom');
+        }
         setTimeout(() => toast('Loaded shared caption preset'), 300);
       }
     } catch {}
@@ -1617,10 +1648,14 @@ header {
         const val = "'" + fam + "', sans-serif";
         if (!FONTS.some(f => f.value === val)) {
           FONTS.push({ label: fam + ' (Custom)', value: val });
-          const opt = document.createElement('option');
-          opt.value = val;
-          opt.textContent = fam + ' (Custom)';
-          $('fontSel').appendChild(opt);
+          for (const sid of ['fontSel', 'eFont']) {
+            if ($(sid)) {
+              const opt = document.createElement('option');
+              opt.value = val;
+              opt.textContent = fam + ' (Custom)';
+              $(sid).appendChild(opt);
+            }
+          }
         }
         state.defFont = val;
         $('fontSel').value = val;
@@ -1647,8 +1682,14 @@ header {
   }
   if ($('csApply')) {
     $('csApply').onclick = () => {
-      S['Custom'] = makePreset('Custom', buildCustomStyleRecipe());
+      const recipe = buildCustomStyleRecipe();
+      state.customStyle = recipe;
+      S['Custom'] = makePreset('Custom', recipe);
       if (!STYLE_KEYS.includes('Custom')) STYLE_KEYS.unshift('Custom');
+      if ($('eSt') && !Array.from($('eSt').options).some(o => o.value === 'Custom')) {
+        const opt = document.createElement('option'); opt.value = 'Custom'; opt.textContent = 'Custom';
+        $('eSt').appendChild(opt);
+      }
       state.defStyle = 'Custom';
       buildStyleGrid();
       onChange();
@@ -1672,6 +1713,7 @@ header {
       try {
         const preset = {};
         for (const k of PRESET_KEYS) preset[k] = state[k];
+        if (state.defStyle === 'Custom' && state.customStyle) preset.customStyle = state.customStyle;
         const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(preset))))
           .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
         const url = location.origin + location.pathname + '#preset=' + b64;
@@ -2175,8 +2217,9 @@ header {
       const next = input.value.trim();
       input.remove();
       if (save && next && next !== hit.t) {
+        pushUndo();
         hit.t = next;
-        onChange();
+        onChange(true);
       }
       dirty = true;
     };
@@ -2534,11 +2577,83 @@ header {
 
   // Word Editor
   $('search').oninput = renderWords;
+  if ($('toggleReplace')) {
+    $('toggleReplace').onclick = () => {
+      const row = $('replaceRow');
+      row.hidden = !row.hidden;
+      if (!row.hidden) $('replaceWith').focus();
+    };
+  }
+  if ($('replaceAllBtn')) {
+    $('replaceAllBtn').onclick = () => {
+      const q = $('search').value;
+      if (!q) { toast('Type a word to find first', true); return; }
+      const rep = $('replaceWith').value;
+      const esc = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp(esc, 'gi');
+      let hits = 0;
+      const nextWords = state.words.map(w => {
+        const nw = w.t.replace(re, () => { hits++; return rep; });
+        return nw === w.t ? w : { ...w, t: nw };
+      });
+      if (!hits) { toast('No matches found'); return; }
+      pushUndo();
+      state.words = nextWords;
+      onChange(true);
+      toast(`Replaced ${hits} match${hits === 1 ? '' : 'es'}`);
+    };
+  }
+  const shiftAllWords = (delta) => {
+    if (!state.words.length) return;
+    pushUndo();
+    const maxDur = v.duration || Infinity;
+    state.words.forEach(w => {
+      w.s = Math.max(0, Number((w.s + delta).toFixed(2)));
+      w.e = Math.max(w.s + 0.05, Number((w.e + delta).toFixed(2)));
+      if (isFinite(maxDur)) {
+        w.s = Math.min(w.s, Math.max(0, maxDur - 0.05));
+        w.e = Math.min(w.e, maxDur);
+      }
+    });
+    sortWords(); onChange(true);
+    toast(`Shifted ${delta > 0 ? '+' : ''}${delta.toFixed(1)}s`);
+  };
+  if ($('shiftBack')) $('shiftBack').onclick = () => shiftAllWords(-0.1);
+  if ($('shiftFwd')) $('shiftFwd').onclick = () => shiftAllWords(0.1);
+  if ($('tidyTimes')) {
+    $('tidyTimes').onclick = () => {
+      if (!state.words.length) return;
+      pushUndo();
+      sortWords();
+      const maxDur = v.duration || Infinity;
+      for (let i = 0; i < state.words.length; i++) {
+        const w = state.words[i];
+        w.s = Math.max(0, Number((w.s || 0).toFixed(2)));
+        w.e = Math.max(w.s + 0.05, Number((w.e || w.s + 0.3).toFixed(2)));
+        if (i < state.words.length - 1 && w.e > state.words[i + 1].s) {
+          w.e = Math.max(w.s + 0.05, Number(state.words[i + 1].s.toFixed(2)));
+        }
+        if (isFinite(maxDur)) {
+          w.s = Math.min(w.s, Math.max(0, maxDur - 0.05));
+          w.e = Math.min(Math.max(w.s + 0.05, w.e), maxDur);
+        }
+      }
+      onChange(true);
+      toast('Tidied caption timings');
+    };
+  }
   for (const [id, k] of [['eText', 't'], ['eS', 's'], ['eE', 'e'], ['eFont', 'fn'], ['eSt', 'st'], ['eIn', 'inA'], ['eOut', 'outA']]) {
     $(id).onchange = e => {
       if (!sel) return;
       pushUndo();
-      sel[k] = (k === 's' || k === 'e') ? Math.max(0, +e.target.value || 0) : e.target.value;
+      if (k === 's') {
+        sel.s = Math.max(0, Number((+e.target.value || 0).toFixed(2)));
+        sel.e = Math.max(sel.s + 0.05, sel.e);
+      } else if (k === 'e') {
+        sel.e = Math.max(sel.s + 0.05, Number((+e.target.value || 0).toFixed(2)));
+      } else {
+        sel[k] = e.target.value;
+      }
       sortWords(); onChange(true);
     };
   }
@@ -2625,46 +2740,77 @@ header {
   async function extractMediaFromZip(zipFile) {
     const buf = new Uint8Array(await zipFile.arrayBuffer());
     const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
-    let pos = 0;
-    while (pos + 30 <= buf.length) {
-      const sig = dv.getUint32(pos, true);
-      if (sig !== 0x04034b50) break;
-      const method = dv.getUint16(pos + 8, true);
-      const compSize = dv.getUint32(pos + 18, true);
-      const nameLen = dv.getUint16(pos + 26, true);
-      const extraLen = dv.getUint16(pos + 28, true);
-      const name = new TextDecoder().decode(buf.subarray(pos + 30, pos + 30 + nameLen));
-      const dataStart = pos + 30 + nameLen + extraLen;
-      const dataEnd = dataStart + compSize;
-      if (dataEnd > buf.length) break;
-      if (!name.startsWith('__MACOSX/') && !name.endsWith('/') && MEDIA_EXT_RE.test(name)) {
-        const raw = buf.subarray(dataStart, dataEnd);
-        let bytes;
-        if (method === 0) {
-          bytes = raw;
-        } else if (method === 8 && typeof DecompressionStream !== 'undefined') {
-          const ds = new DecompressionStream('deflate-raw');
-          const writer = ds.writable.getWriter();
-          writer.write(raw);
-          writer.close();
-          bytes = new Uint8Array(await new Response(ds.readable).arrayBuffer());
-        } else {
-          throw new Error('Zip compression format is not supported in this browser.');
-        }
-        const baseName = name.split('/').pop() || name;
-        const mime = /\.(mp3)$/i.test(baseName) ? 'audio/mpeg'
-          : /\.(wav)$/i.test(baseName) ? 'audio/wav'
-          : /\.(m4a|aac)$/i.test(baseName) ? 'audio/mp4'
-          : /\.(ogg|opus)$/i.test(baseName) ? 'audio/ogg'
-          : /\.(flac)$/i.test(baseName) ? 'audio/flac'
-          : /\.(webm|weba)$/i.test(baseName) ? 'video/webm'
-          : 'video/mp4';
-        return new File([bytes], baseName, { type: mime });
+    // Locate EOCD to read Central Directory (handles Data Descriptors / macOS Finder zips!)
+    const entries = [];
+    let eocd = -1;
+    const minOff = Math.max(0, buf.length - 65557);
+    for (let i = buf.length - 22; i >= minOff; i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd >= 0) {
+      const cdCount = dv.getUint16(eocd + 10, true);
+      let cdOff = dv.getUint32(eocd + 16, true);
+      for (let i = 0; i < cdCount && cdOff + 46 <= buf.length; i++) {
+        if (dv.getUint32(cdOff, true) !== 0x02014b50) break;
+        const method = dv.getUint16(cdOff + 10, true);
+        const compSize = dv.getUint32(cdOff + 20, true);
+        const nameLen = dv.getUint16(cdOff + 28, true);
+        const extraLen = dv.getUint16(cdOff + 30, true);
+        const commentLen = dv.getUint16(cdOff + 32, true);
+        const localOff = dv.getUint32(cdOff + 42, true);
+        const name = new TextDecoder().decode(buf.subarray(cdOff + 46, cdOff + 46 + nameLen));
+        entries.push({ name, method, compSize, localOff });
+        cdOff += 46 + nameLen + extraLen + commentLen;
       }
-      pos = dataEnd;
+    } else {
+      let pos = 0;
+      while (pos + 30 <= buf.length && dv.getUint32(pos, true) === 0x04034b50) {
+        const method = dv.getUint16(pos + 8, true);
+        const compSize = dv.getUint32(pos + 18, true);
+        const nameLen = dv.getUint16(pos + 26, true);
+        const extraLen = dv.getUint16(pos + 28, true);
+        const name = new TextDecoder().decode(buf.subarray(pos + 30, pos + 30 + nameLen));
+        entries.push({ name, method, compSize, localOff: pos });
+        pos += 30 + nameLen + extraLen + compSize;
+      }
+    }
+
+    for (const ent of entries) {
+      if (ent.name.startsWith('__MACOSX/') || ent.name.endsWith('/') || !MEDIA_EXT_RE.test(ent.name)) continue;
+      if (ent.localOff + 30 > buf.length || dv.getUint32(ent.localOff, true) !== 0x04034b50) continue;
+      const lNameLen = dv.getUint16(ent.localOff + 26, true);
+      const lExtraLen = dv.getUint16(ent.localOff + 28, true);
+      const dataStart = ent.localOff + 30 + lNameLen + lExtraLen;
+      const dataEnd = dataStart + ent.compSize;
+      if (dataEnd > buf.length) continue;
+      const raw = buf.subarray(dataStart, dataEnd);
+      let bytes;
+      if (ent.method === 0) {
+        bytes = raw;
+      } else if (ent.method === 8 && typeof DecompressionStream !== 'undefined') {
+        const ds = new DecompressionStream('deflate-raw');
+        // Stream via Blob to avoid deadlocking on large files
+        const decompStream = new Blob([raw]).stream().pipeThrough(ds);
+        bytes = new Uint8Array(await new Response(decompStream).arrayBuffer());
+      } else {
+        throw new Error('Zip compression format is not supported in this browser.');
+      }
+      const baseName = ent.name.split('/').pop() || ent.name;
+      const mime = /\.(mp3)$/i.test(baseName) ? 'audio/mpeg'
+        : /\.(wav)$/i.test(baseName) ? 'audio/wav'
+        : /\.(m4a|aac)$/i.test(baseName) ? 'audio/mp4'
+        : /\.(ogg|opus)$/i.test(baseName) ? 'audio/ogg'
+        : /\.(flac)$/i.test(baseName) ? 'audio/flac'
+        : /\.(webm|weba)$/i.test(baseName) ? 'video/webm'
+        : 'video/mp4';
+      return new File([bytes], baseName, { type: mime });
     }
     throw new Error('No video or audio file found inside the zip.');
   }
+
+  let currentBlobUrl = null;
+  let cachedPcmKey = '';
+  let cachedPcm = null;
 
   // File load + Drag & Drop
   async function loadFile(f) {
@@ -2682,9 +2828,13 @@ header {
       toast('File must be a video or audio file.', true);
       return;
     }
+    if (transcribing) stopWorker();
+    if (currentBlobUrl) { try { URL.revokeObjectURL(currentBlobUrl); } catch {} currentBlobUrl = null; }
+    cachedPcmKey = ''; cachedPcm = null;
     mediaName = f.name.replace(/\.\w+$/, '') || 'video';
     loadedFile = f;
-    v.src = URL.createObjectURL(f);
+    currentBlobUrl = URL.createObjectURL(f);
+    v.src = currentBlobUrl;
     v.load();
     const fn = $('fileName');
     fn.textContent = f.name;
@@ -2850,23 +3000,46 @@ header {
         }
         if (cancelled) return;
 
-        // Stream configurable chunks with overlap so words appear live without cutting seams!
+      // Stream configurable silence-aware chunks so words aren't chopped mid-syllable!
         const SR = 16000;
         const cSec = Math.max(8, Math.min(28, Number(chunkSec) || 15));
-        const overlap = cSec >= 20 ? 3 : 2;
-        const CHUNK = cSec * SR;
-        const STEP = Math.max(4, cSec - overlap) * SR;
-        const totalChunks = Math.max(1, Math.ceil(Math.max(0, audio.length - CHUNK) / STEP) + 1);
+        const targetLen = cSec * SR;
+        const minTail = SR * 0.25;
+        const ranges = [];
+        let cursor = 0;
+        while (cursor < audio.length) {
+          if (cursor + targetLen >= audio.length - SR * 1.5) {
+            ranges.push([cursor, audio.length]);
+            break;
+          }
+          // Search ±1.5s around cursor + targetLen for lowest-RMS 100ms valley
+          const ideal = cursor + targetLen;
+          const winStart = Math.max(cursor + SR * 4, ideal - Math.floor(SR * 1.5));
+          const winEnd = Math.min(audio.length - SR, ideal + Math.floor(SR * 1.5));
+          const frame = Math.floor(SR * 0.1);
+          let bestPos = ideal;
+          let bestRms = Infinity;
+          for (let p = winStart; p + frame <= winEnd; p += Math.floor(frame / 2)) {
+            let sum = 0;
+            for (let j = p; j < p + frame; j += 4) sum += audio[j] * audio[j];
+            const rms = sum;
+            if (rms < bestRms) { bestRms = rms; bestPos = p + Math.floor(frame / 2); }
+          }
+          ranges.push([cursor, bestPos]);
+          cursor = Math.max(cursor + SR * 2, bestPos - Math.floor(SR * 0.2));
+        }
+        const totalChunks = Math.max(1, ranges.length);
         const allWords = [];
         const txTask = task === 'translate' ? 'translate' : 'transcribe';
 
         let autoLockedLang = null;
         for (let ci = 0; ci < totalChunks; ci++) {
           if (cancelled) return;
-          const startSample = ci * STEP;
-          const endSample = Math.min(audio.length, startSample + CHUNK);
-          if (endSample - startSample < SR * 0.25) break;
+          const startSample = ranges[ci][0];
+          const endSample = ranges[ci][1];
+          if (endSample - startSample < minTail) continue;
           const offsetSec = startSample / SR;
+          const chunkDur = (endSample - startSample) / SR;
 
           const baseFrac = 0.30 + (ci / totalChunks) * 0.70;
           self.postMessage({
@@ -2908,30 +3081,26 @@ header {
           if (cancelled) return;
 
           const enFix = {
-            i: 'I', im: "I'm", ive: "I've", ill: "I'll", id: "I'd",
+            i: 'I', im: "I'm", ive: "I've",
             dont: "don't", cant: "can't", wont: "won't", didnt: "didn't",
             doesnt: "doesn't", isnt: "isn't", arent: "aren't", wasnt: "wasn't",
             werent: "weren't", havent: "haven't", hasnt: "hasn't", hadnt: "hadn't",
             couldnt: "couldn't", wouldnt: "wouldn't", shouldnt: "shouldn't",
             youre: "you're", youll: "you'll", youve: "you've",
             theyre: "they're", theyll: "they'll", theyve: "they've",
-            hes: "he's", shes: "she's", thats: "that's", whats: "what's",
-            whos: "who's", wheres: "where's", theres: "there's", heres: "here's",
-            lets: "let's", weve: "we've",
-            teh: 'the', hte: 'the', adn: 'and', nad: 'and',
+            thats: "that's", whats: "what's", wheres: "where's", theres: "there's", heres: "here's",
+            weve: "we've", teh: 'the', hte: 'the', adn: 'and', nad: 'and',
             recieve: 'receive', beleive: 'believe', seperate: 'separate',
             definately: 'definitely', definetly: 'definitely', wierd: 'weird',
             becuase: 'because', becouse: 'because', accomodate: 'accommodate',
             occured: 'occurred', untill: 'until', truely: 'truly',
             goverment: 'government', enviroment: 'environment',
-            thier: 'their', freind: 'friend', peopel: 'people',
-            alright: 'alright', alot: 'a lot', kinda: 'kinda', gonna: 'gonna', wanna: 'wanna'
+            thier: 'their', freind: 'friend', peopel: 'people', alot: 'a lot'
           };
           const arFix = {
             'انشاءالله': 'إن شاء الله',
             'ماشاءالله': 'ما شاء الله',
             'انشاالله': 'إن شاء الله',
-            'السلام': 'السلام',
             'هاذا': 'هذا',
             'هاذه': 'هذه',
             'لاكن': 'لكن',
@@ -2940,6 +3109,7 @@ header {
             'الى': 'إلى',
             'اذا': 'إذا'
           };
+          const useEnFix = !resolvedLang || resolvedLang === 'english';
           const cleanTok = (s) => {
             let t = (s || '')
               .replace(/<\\|[^|]*\\|>/g, '')
@@ -2947,21 +3117,28 @@ header {
               .replace(/[.,!?]{2,}/g, m => m[0])
               .normalize('NFC')
               .trim();
-            const low = t.toLowerCase();
-            if (enFix[low]) {
-              t = enFix[low];
-            } else if (arFix[t]) {
-              t = arFix[t];
+            if (!t) return '';
+            const pm = t.match(/^([\\s\\S]*?)([.,!?;:]*)$/);
+            const core = pm ? pm[1] : t;
+            const punct = pm ? pm[2] : '';
+            const low = core.toLowerCase();
+            if (useEnFix && enFix[low] && (!resolvedLang ? !/[\\u0600-\\u06FF]/.test(core) : true)) {
+              return enFix[low] + punct;
             }
+            if (arFix[core]) return arFix[core] + punct;
             return t;
           };
 
           let chunkWords = (out.chunks || [])
-            .map(c => ({
-              t: cleanTok(c.text),
-              s: Number((offsetSec + (c.timestamp?.[0] ?? 0)).toFixed(2)),
-              e: Number((offsetSec + (c.timestamp?.[1] ?? ((c.timestamp?.[0] ?? 0) + 0.35))).toFixed(2))
-            }))
+            .map(c => {
+              const rawS = Math.max(0, Math.min(chunkDur, c.timestamp?.[0] ?? 0));
+              const rawE = Math.max(rawS + 0.05, Math.min(chunkDur, Math.min(rawS + 2.5, c.timestamp?.[1] ?? (rawS + 0.35))));
+              return {
+                t: cleanTok(c.text),
+                s: Number((offsetSec + rawS).toFixed(2)),
+                e: Number((offsetSec + rawE).toFixed(2))
+              };
+            })
             .filter(w => w.t && !/^[\\[(].*[\\])]$/.test(w.t));
 
           if (!chunkWords.length && out.text) {
@@ -2993,16 +3170,11 @@ header {
             const joined = chunkWords.map(w => w.t).join(' ');
             if (/[\\u0600-\\u06FF]/.test(joined)) autoLockedLang = 'arabic';
           }
-          // Seam dedupe + consecutive stutter dedupe
+          // Seam dedupe only across chunk boundary (keep natural repeated words like "no no")
           const lastEnd = allWords.length ? allWords[allWords.length - 1].e - 0.14 : -1;
           const prevTok = allWords.length ? allWords[allWords.length - 1].t.toLowerCase() : '';
           const fresh = (ci === 0 ? chunkWords : chunkWords.filter(w => w.s >= lastEnd))
-            .filter((w, i, arr) => {
-              const cur = w.t.toLowerCase();
-              if (i === 0 && cur === prevTok) return false;
-              if (i > 0 && cur === arr[i - 1].t.toLowerCase()) return false;
-              return true;
-            });
+            .filter((w, i) => !(ci > 0 && i === 0 && w.t.toLowerCase() === prevTok));
 
           if (autoCaps === true) {
             const calcLoudness = (sSec, eSec) => {
@@ -3093,6 +3265,8 @@ header {
   }
 
   async function decodeTo16kMonoMobileSafe(file) {
+    const cacheKey = `${file.name}:${file.size}:${file.lastModified}`;
+    if (cachedPcm && cachedPcmKey === cacheKey) return cachedPcm.slice();
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) throw new Error('Web Audio API is not supported in this browser.');
     let ctx;
@@ -3101,35 +3275,54 @@ header {
     } catch {
       ctx = new AC();
     }
+    const normalizePcm = (pcm) => {
+      let peak = 0;
+      for (let i = 0; i < pcm.length; i += 2) {
+        const a = Math.abs(pcm[i]);
+        if (a > peak) peak = a;
+      }
+      if (peak > 0.01 && peak < 0.7) {
+        const gain = Math.min(3.5, 0.88 / peak);
+        for (let i = 0; i < pcm.length; i++) pcm[i] = Math.max(-1, Math.min(1, pcm[i] * gain));
+      }
+      return pcm;
+    };
     try {
       if (ctx.state === 'suspended') { try { await ctx.resume(); } catch {} }
       const rawBuf = await file.arrayBuffer();
       const decoded = await ctx.decodeAudioData(rawBuf.slice(0));
       if (!decoded || decoded.length === 0) throw new Error('No readable audio track found in this file.');
-      if (decoded.sampleRate === 16000 && decoded.numberOfChannels === 1) {
-        return decoded.getChannelData(0).slice();
-      }
       const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
       const targetLen = Math.max(1, Math.ceil(decoded.duration * 16000));
+      let result;
       if (OAC) {
         const off = new OAC(1, targetLen, 16000);
         const src = off.createBufferSource();
         src.buffer = decoded;
-        src.connect(off.destination);
+        // 80 Hz high-pass filter removes rumble/DC offset for cleaner Whisper speech recognition
+        const hp = off.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 80;
+        hp.Q.value = 0.707;
+        src.connect(hp);
+        hp.connect(off.destination);
         src.start(0);
         const rendered = await off.startRendering();
-        return rendered.getChannelData(0).slice();
-      }
-      // Manual linear mixdown fallback
-      const out = new Float32Array(targetLen);
-      const ratio = decoded.sampleRate / 16000;
-      for (let k = 0; k < decoded.numberOfChannels; k++) {
-        const ch = decoded.getChannelData(k);
-        for (let i = 0; i < targetLen; i++) {
-          out[i] += (ch[Math.min(ch.length - 1, Math.floor(i * ratio))] || 0) / decoded.numberOfChannels;
+        result = normalizePcm(rendered.getChannelData(0).slice());
+      } else {
+        const out = new Float32Array(targetLen);
+        const ratio = decoded.sampleRate / 16000;
+        for (let k = 0; k < decoded.numberOfChannels; k++) {
+          const ch = decoded.getChannelData(k);
+          for (let i = 0; i < targetLen; i++) {
+            out[i] += (ch[Math.min(ch.length - 1, Math.floor(i * ratio))] || 0) / decoded.numberOfChannels;
+          }
         }
+        result = normalizePcm(out);
       }
-      return out;
+      cachedPcmKey = cacheKey;
+      cachedPcm = result;
+      return result.slice();
     } finally {
       try { await ctx.close(); } catch {}
     }
@@ -3191,6 +3384,8 @@ header {
         fileToTx = new File([blob], (mediaName || 'demo') + '.wav', { type: blob.type || 'audio/wav' });
       }
       const audio = await decodeTo16kMonoMobileSafe(fileToTx);
+      if (!transcribing) return; // Cancelled during audio decode
+      if (state.words.length > 0 && !isDemo) pushUndo();
       const model = $('model').value;
       const language = $('lang').value;
       const devicePref = $('txDevice') ? $('txDevice').value : 'wasm';
@@ -3276,63 +3471,226 @@ header {
     const body = 'WEBVTT\n\n' + groups().map((g, i) => `${i + 1}\n${tsFmt(g[0].s, '.')} --> ${tsFmt(g[g.length - 1].e, '.')}\n${g.map(w => w.t).join(' ')}\n`).join('\n');
     saveBlob(new Blob([body], { type: 'text/vtt' }), `${mediaName}.vtt`); toast('Downloaded VTT');
   };
-  $('jsonOut').onclick = () => {
-    saveBlob(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }), `${mediaName}-helium.json`); toast('Saved JSON');
+  const assColor = (hex) => {
+    const h = (hex || '#FFFFFF').replace('#', '');
+    const full = h.length === 3 ? h.split('').map(c => c + c).join('') : h.padEnd(6, 'F');
+    return '&H00' + full.slice(4, 6) + full.slice(2, 4) + full.slice(0, 2);
   };
+  const assTime = (s) => {
+    const cs = Math.max(0, Math.round(s * 100));
+    const h = Math.floor(cs / 360000);
+    const m = Math.floor((cs % 360000) / 6000);
+    const sec = Math.floor((cs % 6000) / 100);
+    const rem = cs % 100;
+    return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${String(rem).padStart(2, '0')}`;
+  };
+  if ($('ass')) {
+    $('ass').onclick = () => {
+      const W = v.videoWidth || 1280, H = v.videoHeight || 720;
+      const st = S[state.defStyle] || S.normal;
+      const ref = H > W ? W * 1.15 : Math.min(W, H);
+      const fs = Math.round(ref * (state.size / 100));
+      const fontName = ((state.defFont || st.font || 'Inter').split(',')[0]).replace(/['"]/g, '').trim() || 'Inter';
+      const primary = assColor(st.fill || '#FFFFFF');
+      const outline = assColor(st.stroke || '#000000');
+      const borderW = Math.max(0, Math.round((st.sw || 0) * 0.45 * state.outlineMul));
+      const px = Math.round(W * (state.posX / 100));
+      const py = Math.round(H * (state.posY / 100));
+      const header = [
+        '[Script Info]',
+        'ScriptType: v4.00+',
+        `PlayResX: ${W}`,
+        `PlayResY: ${H}`,
+        '',
+        '[V4+ Styles]',
+        'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
+        `Style: Default,${fontName},${fs},${primary},${primary},${outline},&H00000000,-1,0,0,0,100,100,${state.track || 0},0,1,${borderW},1,5,20,20,20,1`,
+        '',
+        '[Events]',
+        'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text'
+      ];
+      const events = groups().map(g => {
+        const txt = g.map(w => w.t).join(' ').replace(/[{}]/g, '').replace(/\n/g, '\\N');
+        return `Dialogue: 0,${assTime(g[0].s)},${assTime(g[g.length - 1].e)},Default,,0,0,0,,{\\pos(${px},${py})}${txt}`;
+      });
+      saveBlob(new Blob([header.concat(events).join('\n')], { type: 'text/plain;charset=utf-8' }), `${mediaName}.ass`);
+      toast('Downloaded ASS subtitles');
+    };
+  }
+  $('jsonOut').onclick = () => {
+    const payload = { ...state };
+    if (state.customStyle) payload.customStyle = state.customStyle;
+    saveBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), `${mediaName}-helium.json`);
+    toast('Saved JSON');
+  };
+  function parseSubToWords(raw) {
+    const clean = raw.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+    const blocks = clean.split(/\n{2,}/);
+    const out = [];
+    const toSec = (t) => {
+      const m = t.trim().match(/(?:(\d+):)?(\d{1,2}):(\d{1,2})[.,](\d{1,3})/);
+      if (!m) return NaN;
+      return (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]) + (+m[4].padEnd(3, '0')) / 1000;
+    };
+    for (const blk of blocks) {
+      const lines = blk.split('\n').map(l => l.trim()).filter(Boolean);
+      const tIdx = lines.findIndex(l => l.includes('-->'));
+      if (tIdx < 0) continue;
+      const [sStr, eStr] = lines[tIdx].split('-->');
+      const s = toSec(sStr), e = toSec((eStr || '').trim().split(/\s+/)[0] || '');
+      if (!isFinite(s) || !isFinite(e) || e <= s) continue;
+      const text = lines.slice(tIdx + 1).join(' ').replace(/<[^>]+>/g, '').trim();
+      const tokens = text.split(/\s+/).filter(Boolean);
+      if (!tokens.length) continue;
+      const step = (e - s) / tokens.length;
+      tokens.forEach((tok, i) => {
+        const w = { t: tok, s: Number((s + i * step).toFixed(2)), e: Number((s + (i + 1) * step).toFixed(2)) };
+        if (i === tokens.length - 1) w.solo = true;
+        out.push(w);
+      });
+    }
+    return out;
+  }
   $('jsonIn').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     try {
-      const parsed = JSON.parse(await f.text());
-      if (!parsed || !Array.isArray(parsed.words)) throw new Error('Invalid project file');
-      pushUndo(); state = { ...state, ...parsed }; sel = null; onChange(true); toast('Project loaded');
+      const raw = await f.text();
+      if (/\.(srt|vtt)$/i.test(f.name)) {
+        const imported = parseSubToWords(raw);
+        if (!imported.length) throw new Error('No subtitle cues found');
+        pushUndo(); state.words = imported; sel = null; sortWords(); onChange(true);
+        toast(`Imported ${imported.length} words from ${f.name}`);
+      } else {
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.words)) throw new Error('Invalid project file');
+        pushUndo();
+        if (parsed.customStyle && typeof parsed.customStyle === 'object') {
+          S['Custom'] = makePreset('Custom', parsed.customStyle);
+          if (!STYLE_KEYS.includes('Custom')) STYLE_KEYS.unshift('Custom');
+        }
+        state = { ...state, ...parsed };
+        sel = null;
+        syncControlsFromState();
+        buildStyleGrid();
+        onChange(true);
+        toast('Project loaded');
+      }
     } catch (err) { toast(`Load failed: ${err.message}`, true); }
     e.target.value = '';
   };
 
   $('exp').onclick = async () => {
     if (!v.src || exporting) return;
+    const savedOnSeeked = v.onseeked;
+    const savedOnEnded = v.onended;
+    const savedLoop = v.loop;
+    const savedRate = v.playbackRate;
+    const savedMuted = v.muted;
+    let exportTimer = 0;
+    const restorePlayer = () => {
+      if (exportTimer) { clearInterval(exportTimer); exportTimer = 0; }
+      v.onseeked = savedOnSeeked;
+      v.onended = savedOnEnded;
+      v.loop = savedLoop;
+      v.playbackRate = savedRate;
+      v.muted = savedMuted;
+      exporting = false;
+      $('exp').disabled = false;
+      $('run').disabled = !loadedFile && !v.src;
+      $('stop').hidden = true;
+      $('expProg').hidden = true;
+      syncCanvasAspect();
+    };
     try {
       if (!ac) { ac = new AudioContext(); const src = ac.createMediaElementSource(v); dest = ac.createMediaStreamDestination(); src.connect(dest); src.connect(ac.destination); }
       await ac.resume();
       exporting = true;
       $('exp').disabled = true; $('run').disabled = true; $('stop').hidden = false; $('expProg').hidden = false;
       v.pause();
+      v.loop = false;
+      v.playbackRate = 1;
+      v.muted = false;
 
       const h = +$('res').value, vw = v.videoWidth || 1280, vh = v.videoHeight || 720;
       const scale = h ? h / Math.min(vw, vh) : 1;
       cv.width = Math.round((vw * scale) / 2) * 2;
       cv.height = Math.round((vh * scale) / 2) * 2;
 
-      if (v.currentTime > 0.01) await new Promise(r => { v.onseeked = r; v.currentTime = 0; });
+      if (v.currentTime > 0.01) await new Promise(r => { v.onseeked = () => { v.onseeked = savedOnSeeked; r(); }; v.currentTime = 0; });
       drawFrame(x, cv.width, cv.height, 0, true);
 
-      const type = ['video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']
-        .find(t => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(t)) || '';
-      const stream = cv.captureStream(+$('fps').value || 30);
-      if (dest) dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+      const fps = Math.max(15, Math.min(60, +$('fps').value || 30));
+      const vbps = (+$('br').value || 8) * 1e6;
+      const candidates = [
+        'video/mp4;codecs=avc1.640028,mp4a.40.2',
+        'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+        'video/mp4',
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm'
+      ].filter(t => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(t));
+      if (!candidates.length) candidates.push('');
+
+      const canManualFrame = typeof HTMLCanvasElement.prototype.captureStream === 'function';
+      const stream = canManualFrame ? cv.captureStream(0) : cv.captureStream(fps);
+      const vTrack = stream.getVideoTracks()[0];
+      const useManualPush = Boolean(vTrack && typeof vTrack.requestFrame === 'function');
+      if (!useManualPush) {
+        stream.getTracks().forEach(t => t.stop());
+      }
+      const activeStream = useManualPush ? stream : cv.captureStream(fps);
+      if (dest) dest.stream.getAudioTracks().forEach(t => activeStream.addTrack(t));
+
+      let pickedType = '';
+      for (const cand of candidates) {
+        try {
+          rec = new MediaRecorder(activeStream, { ...(cand ? { mimeType: cand } : {}), videoBitsPerSecond: vbps, audioBitsPerSecond: 128000 });
+          pickedType = cand;
+          break;
+        } catch {}
+      }
+      if (!rec) throw new Error('MediaRecorder is not supported in this browser.');
 
       const parts = []; let cancelled = false;
-      rec = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), videoBitsPerSecond: +$('br').value * 1e6 });
       rec.ondataavailable = e => { if (e.data?.size) parts.push(e.data); };
       rec.onstop = () => {
-        exporting = false; $('exp').disabled = false; $('run').disabled = !loadedFile; $('stop').hidden = true; $('expProg').hidden = true;
-        syncCanvasAspect();
+        activeStream.getTracks().forEach(t => { if (t.kind === 'video') t.stop(); });
+        restorePlayer();
         if (!cancelled) {
-          const finalType = rec.mimeType || type || 'video/webm';
+          const finalType = rec.mimeType || pickedType || 'video/webm';
           const ext = finalType.includes('mp4') ? 'mp4' : 'webm';
           saveBlob(new Blob(parts, { type: finalType }), `${mediaName}-captioned.${ext}`);
           toast(`Exported ${mediaName}-captioned.${ext}`);
         } else toast('Export cancelled');
       };
-      $('stop').onclick = () => { cancelled = true; v.pause(); if (rec.state !== 'inactive') rec.stop(); };
+      $('stop').onclick = () => { cancelled = true; v.pause(); if (rec && rec.state !== 'inactive') rec.stop(); };
       v.onended = () => { if (rec && rec.state !== 'inactive') rec.stop(); };
+
+      // Dedicated fps-locked export scheduler (eliminates wasted 60/120/144Hz redraws & tab-hide freeze)
+      const intervalMs = 1000 / fps;
+      exportTimer = setInterval(() => {
+        if (!exporting) return;
+        const ct = v.currentTime || 0;
+        drawFrame(x, cv.width, cv.height, ct, true);
+        if (useManualPush) { try { vTrack.requestFrame(); } catch {} }
+        if (v.duration) {
+          const pct = Math.min(100, Math.round((ct / v.duration) * 100));
+          $('expPct').textContent = `${pct}%`;
+          $('expLabel').textContent = `Exporting (${cv.width}×${cv.height})`;
+          $('expFill').style.width = `${pct}%`;
+        }
+      }, intervalMs);
+
       rec.start(1000);
       await v.play();
     } catch (err) {
-      exporting = false; $('exp').disabled = false; $('stop').hidden = true; $('expProg').hidden = true;
+      restorePlayer();
       toast(`Export failed: ${err.message}`, true);
     }
   };
+
+  if ($('closeShortcuts')) $('closeShortcuts').onclick = () => $('shortcutsModal').close();
+  if ($('shortcutsModal')) $('shortcutsModal').addEventListener('click', e => { if (e.target === $('shortcutsModal')) $('shortcutsModal').close(); });
 
   // --- Silent Background Keyboard Shortcuts ---
   addEventListener('keydown', e => {
@@ -3342,6 +3700,7 @@ header {
       e.preventDefault(); e.shiftKey ? redo() : undo(); return;
     }
     if (typing) return;
+    if (e.key === '?' && $('shortcutsModal')) { e.preventDefault(); $('shortcutsModal').open ? $('shortcutsModal').close() : $('shortcutsModal').showModal(); return; }
     if (e.key === 'Escape') { pick(null); return; }
     if (e.key === ' ' && v.src && !exporting) { e.preventDefault(); v.paused ? v.play() : v.pause(); }
     else if (e.key === 'ArrowLeft' && v.src && !exporting) { e.preventDefault(); v.currentTime = Math.max(0, v.currentTime - 5); dirty = true; }
@@ -3360,7 +3719,7 @@ header {
   // --- Smart rAF Loop ---
   let lastCapHighlight = -1;
   function tick(nowMs) {
-    if (document.hidden) { requestAnimationFrame(tick); return; }
+    if (exporting || document.hidden) { requestAnimationFrame(tick); return; }
     const t = v.src ? v.currentTime : previewTime;
     const playing = !v.paused && !v.ended && Boolean(v.src);
 

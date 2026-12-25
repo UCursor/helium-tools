@@ -105,7 +105,8 @@ Upload **[heliumtools-pages.zip](heliumtools-pages.zip)** (or connect this repo 
 
 - **Auto-CAPS on loud speech (OFF by default):** Right sidebar → **More options** (above **Transcribe**) → toggle **Loud = CAPS**.
 - **Arabic / Darija / RTL:** Pick **Arabic** in the language dropdown (handles MSA, Darija, Egyptian, and Levantine) and choose an Arabic font (**Alexandria**, **Lalezar**, **Changa**, **IBM Plex Sans Arabic**, **Readex Pro**, **Cairo**, **Tajawal**, **El Messiri**, **Aref Ruqaa**).
-- **Edit words inline:** Double-click any caption word directly on the preview canvas (`Enter` to save, `Esc` to cancel).
+- **Edit words inline & Find/Replace:** Double-click any caption word directly on the preview canvas (`Enter` to save, `Esc` to cancel), or use **Replace** / **`-0.1s` / `+0.1s`** / **Tidy** in the Transcript bar.
+- **Import & Export:** Load **JSON / SRT / VTT** subtitles to style existing captions. Export **SRT**, **VTT**, styled **ASS** (for fast offline burns in ffmpeg/DaVinci), **JSON**, or burned-in video. Press **`?`** for keyboard shortcuts.
 - **Custom style & custom font:** In the **Style** tab, click **`+ Font`** to load a local `.ttf`/`.otf`/`.woff2` font, or expand **Custom style** to configure fill, gradient, outline, stroke width, pill background, and **Copy code**.
 - **Share preset link:** Open **Export** → click **Share preset link** to copy a `#preset=...` URL anyone can open.
 - **Audio & `.zip` support:** Upload video, audio (`.mp3`, `.wav`, `.m4a`, `.aac`, `.ogg`, `.flac`, `.opus`, `.weba`), or a `.zip` containing media (unzipped locally).
