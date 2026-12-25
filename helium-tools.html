@@ -2560,9 +2560,7 @@ header {
 
           const opts = {
             return_timestamps: 'word',
-            task: 'transcribe',
-            condition_on_previous_text: false,
-            no_repeat_ngram_size: 3
+            task: 'transcribe'
           };
           const langAlias = {
             darija: 'arabic',
@@ -2574,17 +2572,30 @@ header {
           const out = await asr(audio.slice(startSample, endSample), opts);
           if (cancelled) return;
 
-          const chunkWords = (out.chunks || [])
+          const cleanTok = (s) => (s || '')
+            .replace(/<\|[^|]*\|>/g, '')
+            .replace(/[\u200B-\u200F\uFEFF]/g, '')
+            .normalize('NFC')
+            .trim();
+
+          let chunkWords = (out.chunks || [])
             .map(c => ({
-              t: (c.text || '')
-                .replace(/<\|[^|]*\|>/g, '')
-                .replace(/[\u200B-\u200F\uFEFF]/g, '')
-                .normalize('NFC')
-                .trim(),
+              t: cleanTok(c.text),
               s: Number((offsetSec + (c.timestamp?.[0] ?? 0)).toFixed(2)),
               e: Number((offsetSec + (c.timestamp?.[1] ?? ((c.timestamp?.[0] ?? 0) + 0.35))).toFixed(2))
             }))
             .filter(w => w.t && !/^[\\[(].*[\\])]$/.test(w.t));
+
+          if (!chunkWords.length && out.text) {
+            const tokens = cleanTok(out.text).split(/\\s+/).filter(Boolean);
+            const dur = Math.max(0.4, (endSample - startSample) / SR);
+            const step = dur / Math.max(1, tokens.length);
+            chunkWords = tokens.map((t, i) => ({
+              t,
+              s: Number((offsetSec + i * step).toFixed(2)),
+              e: Number((offsetSec + (i + 1) * step).toFixed(2))
+            }));
+          }
 
           // Seam dedupe: skip words overlapping the already emitted previous chunk end
           const lastEnd = allWords.length ? allWords[allWords.length - 1].e - 0.12 : -1;
@@ -2627,7 +2638,7 @@ header {
   function stopWorker() {
     if (worker) { try { worker.postMessage({ type: 'cancel' }); worker.terminate(); } catch {} worker = null; }
     transcribing = false;
-    $('run').disabled = !loadedFile;
+    $('run').disabled = !loadedFile && !v.src;
     $('cancelRun').hidden = true;
   }
   $('cancelRun').onclick = () => { stopWorker(); updateTxSegments(0, 'Cancelled', ''); };
@@ -2713,16 +2724,27 @@ header {
     updateTxSegments(0.45, 'Transcribing…', '', true);
     const langAlias = { darija: 'arabic', 'arabic-eg': 'arabic', 'arabic-lev': 'arabic' };
     const resolvedLang = (language && language !== 'auto') ? (langAlias[language] || language) : null;
-    const opts = { return_timestamps: 'word', task: 'transcribe', condition_on_previous_text: false, no_repeat_ngram_size: 3 };
+    const opts = { return_timestamps: 'word', task: 'transcribe' };
     if (resolvedLang) opts.language = resolvedLang;
     const out = await asr(audio, opts);
-    const words = (out.chunks || [])
+    const cleanTok = (s) => (s || '').replace(/<\|[^|]*\|>/g, '').replace(/[\u200B-\u200F\uFEFF]/g, '').normalize('NFC').trim();
+    let words = (out.chunks || [])
       .map(c => ({
-        t: (c.text || '').replace(/<\|[^|]*\|>/g, '').replace(/[\u200B-\u200F\uFEFF]/g, '').normalize('NFC').trim(),
+        t: cleanTok(c.text),
         s: Number((c.timestamp?.[0] ?? 0).toFixed(2)),
         e: Number((c.timestamp?.[1] ?? ((c.timestamp?.[0] ?? 0) + 0.35)).toFixed(2))
       }))
       .filter(w => w.t && !/^[\[(].*[\])]$/.test(w.t));
+    if (!words.length && out.text) {
+      const tokens = cleanTok(out.text).split(/\s+/).filter(Boolean);
+      const dur = Math.max(0.4, audio.length / 16000);
+      const step = dur / Math.max(1, tokens.length);
+      words = tokens.map((t, i) => ({
+        t,
+        s: Number((i * step).toFixed(2)),
+        e: Number(((i + 1) * step).toFixed(2))
+      }));
+    }
     state.words = words;
     sortWords();
     onChange(true);

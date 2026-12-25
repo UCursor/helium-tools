@@ -1,20 +1,29 @@
 {
-  "schema_version": "1.0",
+  "specVersion": "1.0",
   "name": "Helium Tools",
   "description": "Free, 100% local in-browser auto captions studio powered by Whisper.",
   "url": "https://helium-tools.pages.dev/",
-  "resources": [
+  "entries": [
     {
-      "type": "llms_txt",
-      "url": "https://helium-tools.pages.dev/llms.txt"
+      "id": "helium-tools-app",
+      "name": "Helium Tools Studio",
+      "type": "webapp",
+      "url": "https://helium-tools.pages.dev/",
+      "description": "In-browser auto captions studio with local Whisper transcription, 31 styles, 14 animations, and SRT/VTT/JSON/video export."
     },
     {
-      "type": "sitemap",
-      "url": "https://helium-tools.pages.dev/sitemap.xml"
+      "id": "helium-tools-llms",
+      "name": "LLM Guide",
+      "type": "llms-txt",
+      "url": "https://helium-tools.pages.dev/llms.txt",
+      "description": "Plain-text guide for AI agents using Helium Tools."
     },
     {
+      "id": "helium-tools-repo",
+      "name": "Source Repository",
       "type": "repository",
-      "url": "https://github.com/UCursor/helium-tools"
+      "url": "https://github.com/UCursor/helium-tools",
+      "description": "MIT-licensed source code and documentation."
     }
   ]
 }
