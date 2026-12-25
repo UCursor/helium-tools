@@ -99,7 +99,7 @@ Upload **[heliumtools-pages.zip](heliumtools-pages.zip)** (or connect this repo 
 
 ## License
 
-Released under the [MIT License](LICENSE) — © 2026 [UCursor](https://github.com/UCursor).
+Released under the [MIT License](LICENSE) - © 2026 [UCursor](https://github.com/UCursor).
 
 Third-party notices:
-- **Paper Shaders** (`@paper-design/shaders`) — [Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0)
+- **Paper Shaders** (`@paper-design/shaders`) - [Apache License 2.0](http://www.apache.org/licenses/LICENSE-2.0)
