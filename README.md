@@ -85,10 +85,10 @@ Active-word emphasis modes: **Off** · **Scale** · **Lift** · **Glow**
 
 ## Run Locally
 
-### Option 1 — Standalone single-file HTML (zero install)
+### Option 1 - Standalone single-file HTML (zero install)
 Serve `helium-tools.html` over local HTTP (e.g. `npx serve .`) or open **[helium-tools.pages.dev](https://helium-tools.pages.dev)**.
 
-### Option 2 — Vite + TypeScript source app
+### Option 2 - Vite + TypeScript source app
 ```bash
 npm ci
 npm run dev       # http://localhost:5173
