@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://heliumtools.pages.dev"><strong>Live Studio → heliumtools.pages.dev</strong></a> ·
+  <a href="https://heliumtools.pages.dev"><strong>Live Studio → helium-tools.pages.dev</strong></a> ·
   <a href="helium-tools.html">Standalone HTML</a> ·
   <a href="#styles-31">31 Styles</a> ·
   <a href="#animations-14">14 Animations</a> ·
