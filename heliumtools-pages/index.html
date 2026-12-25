@@ -2673,7 +2673,21 @@ header {
           };
           const resolvedLang = (language && language !== 'auto') ? (langAlias[language] || language) : null;
           if (resolvedLang) opts.language = resolvedLang;
-          const out = await cachedAsr(audio.slice(startSample, endSample), opts);
+          const chunkView = audio.subarray(startSample, endSample);
+          // Skip silent chunks (zero quality loss, instant speedup on pauses/dead air)
+          let cSum = 0;
+          const stride = Math.max(1, Math.floor(chunkView.length / 4000));
+          let cCnt = 0;
+          for (let i = 0; i < chunkView.length; i += stride) {
+            cSum += chunkView[i] * chunkView[i];
+            cCnt++;
+          }
+          if (Math.sqrt(cSum / Math.max(1, cCnt)) < 0.003) {
+            const cleanWords = allWords.map(({ _rms, ...w }) => w);
+            self.postMessage({ type: 'chunk', words: cleanWords, ci: ci + 1, total: totalChunks, backend: activeBackend });
+            continue;
+          }
+          const out = await cachedAsr(chunkView, opts);
           if (cancelled) return;
 
           const cleanTok = (s) => (s || '')
@@ -2898,7 +2912,7 @@ header {
       const chunkSec = $('txChunk') ? Number($('txChunk').value) : 15;
       const task = $('txTask') ? $('txTask').value : 'transcribe';
       const autoCaps = $('txAutoCaps') ? $('txAutoCaps').checked : true;
-      const fallbackAudio = audio.slice();
+      let fallbackAudio = audio.slice();
       let triedFallback = false;
 
       const tryFallback = async (reason) => {
@@ -2906,8 +2920,11 @@ header {
         triedFallback = true;
         try {
           if (worker) { try { worker.terminate(); } catch {} worker = null; }
+          if (!fallbackAudio) throw new Error(reason || 'Transcription failed');
           await runMainThreadFallback(fallbackAudio, model, language);
+          fallbackAudio = null;
         } catch (fe) {
+          fallbackAudio = null;
           stopWorker();
           updateTxSegments(0, 'Failed', '');
           toast((fe && fe.message) || reason || 'Transcription failed on this browser', true);
@@ -2924,13 +2941,16 @@ header {
         worker.onmessage = e => {
           const m = e.data;
           if (m.type === 'stage') {
+            if (m.frac >= 0.30) fallbackAudio = null; // Worker accepted audio; free duplicate RAM
             updateTxSegments(m.frac, m.text, m.stat || '', Boolean(m.pulse));
           } else if (m.type === 'chunk') {
+            fallbackAudio = null;
             state.words = m.words;
             sortWords();
             onChange(true);
             updateTxSegments(0.30 + (m.ci / m.total) * 0.70, `Generated ${m.ci}/${m.total}${m.backend ? ' · ' + m.backend : ''}`, `${m.words.length} words`, m.ci < m.total);
           } else if (m.type === 'done') {
+            fallbackAudio = null;
             const secs = Math.max(1, Math.round((Date.now() - txStartTime) / 1000));
             finishTx();
             updateTxSegments(1, `Done in ${secs}s${m.backend ? ' (' + m.backend + ')' : ''}`, `${m.count} words`);
@@ -3048,6 +3068,7 @@ header {
   // --- Smart rAF Loop ---
   let lastCapHighlight = -1;
   function tick(nowMs) {
+    if (document.hidden) { requestAnimationFrame(tick); return; }
     const t = v.src ? v.currentTime : previewTime;
     const playing = !v.paused && !v.ended && Boolean(v.src);
 
@@ -3069,15 +3090,7 @@ header {
     }
 
     if (lastActiveTab === 'motion') renderAnimPreviews(nowMs);
-    // Warn before leaving/reloading if there is an active video or unsaved captions
-  window.addEventListener('beforeunload', (e) => {
-    const hasWork = Boolean(loadedFile) || (!isDemo && state.words.length > 0);
-    if (!hasWork) return;
-    e.preventDefault();
-    e.returnValue = '';
-  });
-
-  requestAnimationFrame(tick);
+    requestAnimationFrame(tick);
   }
 
   // --- Init ---
