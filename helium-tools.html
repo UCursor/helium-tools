@@ -2349,7 +2349,7 @@ header {
     mediaName = 'helium-tools-demo';
     v.src = './demo.wav';
     v.load();
-    ['play', 'backBtn', 'fwdBtn', 'muteBtn', 'loopBtn'].forEach(id => $(id).disabled = false);
+    ['run', 'play', 'backBtn', 'fwdBtn', 'muteBtn', 'loopBtn'].forEach(id => $(id).disabled = false);
     const fn = $('fileName');
     fn.textContent = 'Demo audio';
     fn.title = 'Demo audio';
@@ -2733,7 +2733,7 @@ header {
   }
 
   $('run').onclick = async () => {
-    if (!loadedFile || transcribing) return;
+    if ((!loadedFile && !v.src) || transcribing) return;
     transcribing = true;
     txStartTime = Date.now();
     $('run').disabled = true;
@@ -2741,7 +2741,14 @@ header {
 
     try {
       updateTxSegments(0.02, 'Reading audio…', '', true);
-      const audio = await decodeTo16kMonoMobileSafe(loadedFile);
+      let fileToTx = loadedFile;
+      if (!fileToTx && v.src) {
+        const res = await fetch(v.src);
+        if (!res.ok) throw new Error('Could not load audio for transcription.');
+        const blob = await res.blob();
+        fileToTx = new File([blob], (mediaName || 'demo') + '.wav', { type: blob.type || 'audio/wav' });
+      }
+      const audio = await decodeTo16kMonoMobileSafe(fileToTx);
       const model = $('model').value;
       const language = $('lang').value;
       const fallbackAudio = audio.slice();
