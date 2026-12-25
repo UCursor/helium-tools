@@ -2861,20 +2861,51 @@ header {
           if (cancelled) return;
 
           const enFix = {
-            im: "I'm", dont: "don't", cant: "can't", wont: "won't",
-            didnt: "didn't", doesnt: "doesn't", isnt: "isn't", wasnt: "wasn't",
-            ive: "I've", youre: "you're", theyre: "they're", thats: "that's",
-            whats: "what's", lets: "let's", theres: "there's", i: 'I'
+            i: 'I', im: "I'm", ive: "I've", ill: "I'll", id: "I'd",
+            dont: "don't", cant: "can't", wont: "won't", didnt: "didn't",
+            doesnt: "doesn't", isnt: "isn't", arent: "aren't", wasnt: "wasn't",
+            werent: "weren't", havent: "haven't", hasnt: "hasn't", hadnt: "hadn't",
+            couldnt: "couldn't", wouldnt: "wouldn't", shouldnt: "shouldn't",
+            youre: "you're", youll: "you'll", youve: "you've",
+            theyre: "they're", theyll: "they'll", theyve: "they've",
+            hes: "he's", shes: "she's", thats: "that's", whats: "what's",
+            whos: "who's", wheres: "where's", theres: "there's", heres: "here's",
+            lets: "let's", weve: "we've",
+            teh: 'the', hte: 'the', adn: 'and', nad: 'and',
+            recieve: 'receive', beleive: 'believe', seperate: 'separate',
+            definately: 'definitely', definetly: 'definitely', wierd: 'weird',
+            becuase: 'because', becouse: 'because', accomodate: 'accommodate',
+            occured: 'occurred', untill: 'until', truely: 'truly',
+            goverment: 'government', enviroment: 'environment',
+            thier: 'their', freind: 'friend', peopel: 'people',
+            alright: 'alright', alot: 'a lot', kinda: 'kinda', gonna: 'gonna', wanna: 'wanna'
+          };
+          const arFix = {
+            'انشاءالله': 'إن شاء الله',
+            'ماشاءالله': 'ما شاء الله',
+            'انشاالله': 'إن شاء الله',
+            'السلام': 'السلام',
+            'هاذا': 'هذا',
+            'هاذه': 'هذه',
+            'لاكن': 'لكن',
+            'الذى': 'الذي',
+            'التى': 'التي',
+            'الى': 'إلى',
+            'اذا': 'إذا'
           };
           const cleanTok = (s) => {
             let t = (s || '')
               .replace(/<\\|[^|]*\\|>/g, '')
               .replace(/[\\u200B-\\u200F\\uFEFF\\u0640\\uFFFD]/g, '')
-              .replace(/[.,]{2,}/g, m => m[0])
+              .replace(/[.,!?]{2,}/g, m => m[0])
               .normalize('NFC')
               .trim();
             const low = t.toLowerCase();
-            if (enFix[low]) t = enFix[low];
+            if (enFix[low]) {
+              t = enFix[low];
+            } else if (arFix[t]) {
+              t = arFix[t];
+            }
             return t;
           };
 
