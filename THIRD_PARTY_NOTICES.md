@@ -14,7 +14,7 @@ This file covers the **runtime and CDN dependencies actually used or loaded** by
 
 ## Runtime-Fetched Models & Fonts (Not Bundled)
 
-- **Whisper models (fetched at runtime from Hugging Face):** `onnx-community/whisper-{tiny,base,small}_timestamped` and `Xenova/whisper-{tiny,base}.en`. Model weights are not bundled in this repo; refer to each Hugging Face model card for its license terms.
+- **Whisper models (fetched at runtime from Hugging Face):** `onnx-community/whisper-{tiny,base,small,medium,large-v3-turbo}_timestamped` and `Xenova/whisper-{tiny,base}.en`. Model weights are not bundled in this repo; refer to each Hugging Face model card for its license terms.
 - **Google Fonts (loaded via `fonts.googleapis.com` CDN):** Font binaries are not bundled in `heliumtools-pages/`. If self-hosting any font files, verify each family's SIL Open Font License (OFL-1.1) terms on Google Fonts.
 
 ## Node-Only Optional Dependency Note

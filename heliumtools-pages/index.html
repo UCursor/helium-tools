@@ -1217,9 +1217,11 @@ header {
       <div class="tx-dock">
         <div class="tx-row">
           <select id="model" aria-label="Transcription model">
-            <option value="tiny" selected>Fast (Tiny)</option>
-            <option value="base">Balanced (Base)</option>
-            <option value="small">Accurate (Small)</option>
+            <option value="tiny">Fast (Tiny · 40 MB)</option>
+            <option value="base" selected>Balanced (Base · 75 MB)</option>
+            <option value="small">Accurate (Small · 240 MB)</option>
+            <option value="medium">High (Medium · 780 MB)</option>
+            <option value="large-v3-turbo">Best (Large v3 Turbo)</option>
           </select>
           <select id="lang" aria-label="Audio language">
             <option value="auto" selected>Auto-detect</option>
@@ -1248,6 +1250,36 @@ header {
             <option value="swahili">Swahili</option>
           </select>
         </div>
+        <div id="txModelWarn" role="alert" hidden style="font-size:11px;line-height:1.35;color:#ffd8a8;background:rgba(255,170,60,.12);border:1px solid rgba(255,170,60,.32);border-radius:8px;padding:7px 9px">
+          Large model: first load downloads ~800 MB and may take several minutes on CPU (faster with WebGPU). Cached after first run.
+        </div>
+        <details id="txOpts" style="font-size:11.5px;color:var(--ink2)">
+          <summary style="cursor:pointer;user-select:none;padding:2px 0;color:var(--muted)">More options</summary>
+          <div style="display:flex;flex-direction:column;gap:7px;padding-top:6px">
+            <div class="tx-row">
+              <select id="txDevice" aria-label="Compute engine">
+                <option value="auto" selected>Engine: Auto (GPU/CPU)</option>
+                <option value="webgpu">Engine: WebGPU (fast)</option>
+                <option value="wasm">Engine: WASM (CPU)</option>
+              </select>
+              <select id="txChunk" aria-label="Chunk length">
+                <option value="10">Chunks: 10s (fastest)</option>
+                <option value="15" selected>Chunks: 15s (balanced)</option>
+                <option value="25">Chunks: 25s (best)</option>
+              </select>
+            </div>
+            <div class="tx-row">
+              <select id="txTask" aria-label="Transcription task">
+                <option value="transcribe" selected>Task: Same language</option>
+                <option value="translate">Task: Translate to English</option>
+              </select>
+              <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink2);cursor:pointer;padding:0 4px">
+                <input id="txAutoCaps" type="checkbox" checked />
+                Loud = CAPS
+              </label>
+            </div>
+          </div>
+        </details>
         <div class="tx-actions">
           <button id="run" class="btn btn-primary" disabled><svg class="ico sm" viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>Transcribe</button>
           <button id="cancelRun" class="btn btn-danger" hidden><svg class="ico sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>Cancel</button>
@@ -2507,43 +2539,112 @@ header {
     $('seekTip').textContent = fmtShort(frac * v.duration);
   });
 
-  // --- FAST CHUNKED STREAMING WHISPER WORKER (captions appear live as chunks finish!) ---
+  // --- FAST CHUNKED STREAMING WHISPER WORKER (WebGPU + caching + live chunks!) ---
   const WORKER_SRC = `
     let cancelled = false;
+    let cachedAsr = null;
+    let cachedKey = '';
+
+    async function hasWebGpu() {
+      try {
+        if (!self.navigator || !self.navigator.gpu) return false;
+        const adapter = await self.navigator.gpu.requestAdapter();
+        return Boolean(adapter);
+      } catch {
+        return false;
+      }
+    }
+
+    function fmtMb(bytes) {
+      return (bytes / 1048576).toFixed(0) + ' MB';
+    }
+
     self.onmessage = async (e) => {
       const msg = e.data;
       if (msg.type === 'cancel') { cancelled = true; return; }
       if (msg.type !== 'start') return;
       cancelled = false;
       try {
-        const { audio, model, language } = msg;
-        self.postMessage({ type: 'stage', frac: 0.04, text: 'Preparing model…', pulse: true });
+        const { audio, model, language, devicePref, task, chunkSec, autoCaps } = msg;
+        const isLarge = model === 'medium' || model === 'large-v3-turbo';
+        const label = model === 'large-v3-turbo' ? 'Large v3 Turbo'
+          : model === 'medium' ? 'Medium'
+          : model === 'small' ? 'Small'
+          : model === 'base' ? 'Base' : 'Tiny';
+
+        self.postMessage({ type: 'stage', frac: 0.03, text: 'Preparing ' + label + '…', stat: isLarge ? 'first load may take minutes' : '', pulse: true });
         const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2');
 
+        let useDevice = 'wasm';
+        if (devicePref === 'webgpu') useDevice = 'webgpu';
+        else if (devicePref === 'auto' && await hasWebGpu()) useDevice = 'webgpu';
+
+        const dtype = isLarge ? (useDevice === 'webgpu' ? 'q4' : 'q4') : 'q8';
+        const key = model + '|' + useDevice + '|' + dtype;
+        let activeBackend = useDevice === 'webgpu' ? 'GPU' : 'CPU';
+
         const fileProg = new Map();
+        const fileLoaded = new Map();
+        const fileTotal = new Map();
         let lastPost = 0;
         const progress_callback = (p) => {
           if (cancelled || p.status !== 'progress' || typeof p.progress !== 'number') return;
-          if (p.file) fileProg.set(p.file, p.progress);
+          if (p.file) {
+            fileProg.set(p.file, p.progress);
+            if (typeof p.loaded === 'number') fileLoaded.set(p.file, p.loaded);
+            if (typeof p.total === 'number') fileTotal.set(p.file, p.total);
+          }
           const now = Date.now();
           if (now - lastPost < 260) return;
           lastPost = now;
           const vals = Array.from(fileProg.values());
           const avg = vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length) / 100 : p.progress / 100;
-          self.postMessage({ type: 'stage', frac: Math.min(0.28, 0.04 + avg * 0.24), text: 'Loading model…', stat: Math.round(avg * 100) + '%', pulse: true });
+          const sumL = Array.from(fileLoaded.values()).reduce((a, b) => a + b, 0);
+          const sumT = Array.from(fileTotal.values()).reduce((a, b) => a + b, 0);
+          const mbStat = sumT > 1048576 ? (' · ' + fmtMb(sumL) + '/' + fmtMb(sumT)) : '';
+          self.postMessage({
+            type: 'stage',
+            frac: Math.min(0.30, 0.04 + avg * 0.26),
+            text: 'Loading ' + label + ' (' + activeBackend + ')…',
+            stat: Math.round(avg * 100) + '%' + mbStat,
+            pulse: true
+          });
         };
 
-        const asr = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-' + model + '_timestamped', {
-          device: 'wasm', dtype: 'q8', progress_callback
-        });
+        if (cachedAsr && cachedKey === key) {
+          self.postMessage({ type: 'stage', frac: 0.28, text: label + ' ready (cached)', stat: activeBackend, pulse: true });
+        } else {
+          try {
+            cachedAsr = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-' + model + '_timestamped', {
+              device: useDevice, dtype, progress_callback
+            });
+            cachedKey = key;
+          } catch (gpuErr) {
+            if (useDevice === 'webgpu' && !cancelled) {
+              useDevice = 'wasm';
+              activeBackend = 'CPU';
+              const cpuDtype = isLarge ? 'q4' : 'q8';
+              self.postMessage({ type: 'stage', frac: 0.06, text: 'Retrying ' + label + ' on CPU…', pulse: true });
+              cachedAsr = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-' + model + '_timestamped', {
+                device: 'wasm', dtype: cpuDtype, progress_callback
+              });
+              cachedKey = model + '|wasm|' + cpuDtype;
+            } else {
+              throw gpuErr;
+            }
+          }
+        }
         if (cancelled) return;
 
-        // Stream 15-second chunks with 1.5s overlap so FIRST captions appear fast!
+        // Stream configurable chunks with overlap so words appear live without cutting seams!
         const SR = 16000;
-        const CHUNK = 15 * SR;
-        const STEP = 13.5 * SR;
+        const cSec = Math.max(8, Math.min(28, Number(chunkSec) || 15));
+        const overlap = cSec >= 20 ? 3 : 2;
+        const CHUNK = cSec * SR;
+        const STEP = Math.max(4, cSec - overlap) * SR;
         const totalChunks = Math.max(1, Math.ceil(Math.max(0, audio.length - CHUNK) / STEP) + 1);
         const allWords = [];
+        const txTask = task === 'translate' ? 'translate' : 'transcribe';
 
         for (let ci = 0; ci < totalChunks; ci++) {
           if (cancelled) return;
@@ -2552,18 +2653,18 @@ header {
           if (endSample - startSample < SR * 0.25) break;
           const offsetSec = startSample / SR;
 
-          const baseFrac = 0.28 + (ci / totalChunks) * 0.72;
+          const baseFrac = 0.30 + (ci / totalChunks) * 0.70;
           self.postMessage({
             type: 'stage',
             frac: baseFrac,
-            text: 'Transcribing part ' + (ci + 1) + ' of ' + totalChunks,
-            stat: allWords.length ? allWords.length + ' words' : '',
+            text: 'Transcribing chunk ' + (ci + 1) + ' of ' + totalChunks + ' (' + activeBackend + ')',
+            stat: allWords.length ? allWords.length + ' words' : (isLarge ? 'working…' : ''),
             pulse: true
           });
 
           const opts = {
             return_timestamps: 'word',
-            task: 'transcribe'
+            task: txTask
           };
           const langAlias = {
             darija: 'arabic',
@@ -2572,7 +2673,7 @@ header {
           };
           const resolvedLang = (language && language !== 'auto') ? (langAlias[language] || language) : null;
           if (resolvedLang) opts.language = resolvedLang;
-          const out = await asr(audio.slice(startSample, endSample), opts);
+          const out = await cachedAsr(audio.slice(startSample, endSample), opts);
           if (cancelled) return;
 
           const cleanTok = (s) => (s || '')
@@ -2601,48 +2702,65 @@ header {
           }
 
           // Seam dedupe: skip words overlapping the already emitted previous chunk end
-          const lastEnd = allWords.length ? allWords[allWords.length - 1].e - 0.12 : -1;
+          const lastEnd = allWords.length ? allWords[allWords.length - 1].e - 0.14 : -1;
           const fresh = ci === 0 ? chunkWords : chunkWords.filter(w => w.s >= lastEnd);
-          // Auto-uppercase loud / screamed words relative to the clip's baseline RMS
-          const calcLoudness = (sSec, eSec) => {
-            const a = Math.max(0, Math.floor(sSec * SR));
-            const b = Math.min(audio.length, Math.max(a + 1, Math.ceil(eSec * SR)));
-            let sum = 0, peak = 0;
-            for (let i = a; i < b; i++) {
-              const v = Math.abs(audio[i]);
-              sum += v * v;
-              if (v > peak) peak = v;
-            }
-            return { rms: Math.sqrt(sum / Math.max(1, b - a)), peak };
-          };
-          const freshWithVol = fresh.map(w => ({ w, ...calcLoudness(w.s, w.e) }));
-          const allRms = allWords.map(w => w._rms ?? 0).concat(freshWithVol.map(x => x.rms)).filter(x => x > 0.01).sort((a, b) => a - b);
-          const medRms = allRms.length ? allRms[Math.floor(allRms.length / 2)] : 0.08;
-          const loudThresh = Math.max(0.14, medRms * 1.9);
-          for (const item of freshWithVol) {
-            item.w._rms = item.rms;
-            if (item.rms >= loudThresh || item.peak >= 0.72) {
-              item.w.t = item.w.t.toUpperCase();
+
+          if (autoCaps !== false) {
+            const calcLoudness = (sSec, eSec) => {
+              const a = Math.max(0, Math.floor(sSec * SR));
+              const b = Math.min(audio.length, Math.max(a + 1, Math.ceil(eSec * SR)));
+              let sum = 0, peak = 0;
+              for (let i = a; i < b; i++) {
+                const v = Math.abs(audio[i]);
+                sum += v * v;
+                if (v > peak) peak = v;
+              }
+              return { rms: Math.sqrt(sum / Math.max(1, b - a)), peak };
+            };
+            const freshWithVol = fresh.map(w => ({ w, ...calcLoudness(w.s, w.e) }));
+            const allRms = allWords.map(w => w._rms ?? 0).concat(freshWithVol.map(x => x.rms)).filter(x => x > 0.01).sort((a, b) => a - b);
+            const medRms = allRms.length ? allRms[Math.floor(allRms.length / 2)] : 0.08;
+            const loudThresh = Math.max(0.14, medRms * 1.9);
+            for (const item of freshWithVol) {
+              item.w._rms = item.rms;
+              if (item.rms >= loudThresh || item.peak >= 0.72) {
+                item.w.t = item.w.t.toUpperCase();
+              }
             }
           }
           allWords.push(...fresh);
 
           const cleanWords = allWords.map(({ _rms, ...w }) => w);
-          self.postMessage({ type: 'chunk', words: cleanWords, ci: ci + 1, total: totalChunks });
+          self.postMessage({ type: 'chunk', words: cleanWords, ci: ci + 1, total: totalChunks, backend: activeBackend });
         }
 
-        if (!cancelled) self.postMessage({ type: 'done', count: allWords.length });
+        if (!cancelled) self.postMessage({ type: 'done', count: allWords.length, backend: activeBackend });
       } catch (err) {
         if (!cancelled) self.postMessage({ type: 'error', message: err && err.message ? err.message : String(err) });
       }
     };
   `;
 
-  function stopWorker() {
-    if (worker) { try { worker.postMessage({ type: 'cancel' }); worker.terminate(); } catch {} worker = null; }
+  // Default to Tiny on mobile for speed, Base on desktop for better accuracy
+  if (/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    $('model').value = 'tiny';
+  }
+  const syncModelWarn = () => {
+    const m = $('model').value;
+    const w = $('txModelWarn');
+    if (w) w.hidden = !(m === 'medium' || m === 'large-v3-turbo');
+  };
+  $('model').addEventListener('change', syncModelWarn);
+  syncModelWarn();
+
+  function finishTx() {
     transcribing = false;
     $('run').disabled = !loadedFile && !v.src;
     $('cancelRun').hidden = true;
+  }
+  function stopWorker() {
+    if (worker) { try { worker.postMessage({ type: 'cancel' }); worker.terminate(); } catch {} worker = null; }
+    finishTx();
   }
   $('cancelRun').onclick = () => { stopWorker(); updateTxSegments(0, 'Cancelled', ''); };
 
@@ -2776,6 +2894,10 @@ header {
       const audio = await decodeTo16kMonoMobileSafe(fileToTx);
       const model = $('model').value;
       const language = $('lang').value;
+      const devicePref = $('txDevice') ? $('txDevice').value : 'auto';
+      const chunkSec = $('txChunk') ? Number($('txChunk').value) : 15;
+      const task = $('txTask') ? $('txTask').value : 'transcribe';
+      const autoCaps = $('txAutoCaps') ? $('txAutoCaps').checked : true;
       const fallbackAudio = audio.slice();
       let triedFallback = false;
 
@@ -2793,9 +2915,11 @@ header {
       };
 
       try {
-        const blobUrl = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' }));
-        worker = new Worker(blobUrl, { type: 'module' });
-        URL.revokeObjectURL(blobUrl);
+        if (!worker) {
+          const blobUrl = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' }));
+          worker = new Worker(blobUrl, { type: 'module' });
+          URL.revokeObjectURL(blobUrl);
+        }
 
         worker.onmessage = e => {
           const m = e.data;
@@ -2805,18 +2929,18 @@ header {
             state.words = m.words;
             sortWords();
             onChange(true);
-            updateTxSegments(0.28 + (m.ci / m.total) * 0.72, `Generated ${m.ci}/${m.total}`, `${m.words.length} words`, m.ci < m.total);
+            updateTxSegments(0.30 + (m.ci / m.total) * 0.70, `Generated ${m.ci}/${m.total}${m.backend ? ' · ' + m.backend : ''}`, `${m.words.length} words`, m.ci < m.total);
           } else if (m.type === 'done') {
             const secs = Math.max(1, Math.round((Date.now() - txStartTime) / 1000));
-            stopWorker();
-            updateTxSegments(1, `Done in ${secs}s`, `${m.count} words`);
+            finishTx();
+            updateTxSegments(1, `Done in ${secs}s${m.backend ? ' (' + m.backend + ')' : ''}`, `${m.count} words`);
             toast(`Transcribed ${m.count} words`);
           } else if (m.type === 'error') {
             tryFallback(m.message);
           }
         };
         worker.onerror = err => { tryFallback(err && err.message ? err.message : 'Worker blocked'); };
-        worker.postMessage({ type: 'start', audio, model, language }, [audio.buffer]);
+        worker.postMessage({ type: 'start', audio, model, language, devicePref, task, chunkSec, autoCaps }, [audio.buffer]);
       } catch (we) {
         await tryFallback(we && we.message);
       }
