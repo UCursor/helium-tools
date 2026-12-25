@@ -1,0 +1,12 @@
+# Helium Tools
+
+> Free, private, in-browser auto captions studio powered by local Whisper transcription. Videos and audio never leave the browser.
+
+Helium Tools transcribes video or audio locally using WebAssembly Whisper models (`@huggingface/transformers`), styles captions with 31 presets and 14 In/Out animations, supports Arabic/Darija/RTL and multi-language auto-detection, auto-uppercases loud or screamed words, allows inline double-click caption editing, and exports SRT, VTT, JSON, or burned-in video.
+
+## Links
+
+- [Helium Tools Web App](https://helium-tools.pages.dev/): Launch the free local auto captions studio in any modern browser.
+- [GitHub Repository](https://github.com/UCursor/helium-tools): Source code (MIT License).
+- [Third-Party Notices](https://github.com/UCursor/helium-tools/blob/main/THIRD_PARTY_NOTICES.md): Runtime and CDN dependency licenses.
+- [Sitemap](https://helium-tools.pages.dev/sitemap.xml): XML sitemap for search engines.

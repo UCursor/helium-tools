@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://heliumtools.pages.dev"><strong>Live Studio → helium-tools.pages.dev</strong></a> ·
+  <a href="https://helium-tools.pages.dev"><strong>Live Studio → helium-tools.pages.dev</strong></a> ·
   <a href="helium-tools.html">Standalone HTML</a> ·
   <a href="#styles-31">31 Styles</a> ·
   <a href="#animations-14">14 Animations</a> ·
@@ -82,7 +82,7 @@ Active-word emphasis modes: **Off** · **Scale** · **Lift** · **Glow**
 ## Run Locally
 
 ### Option 1 — Standalone single-file HTML (zero install)
-Serve `helium-tools.html` over local HTTP (e.g. `npx serve .`) or open **[heliumtools.pages.dev](https://heliumtools.pages.dev)**.
+Serve `helium-tools.html` over local HTTP (e.g. `npx serve .`) or open **[helium-tools.pages.dev](https://helium-tools.pages.dev)**.
 
 ### Option 2 — Vite + TypeScript source app
 ```bash

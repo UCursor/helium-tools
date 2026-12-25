@@ -41,7 +41,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <!-- Curated Normal, Grotesk, Display, Playful & Mono Fonts + Google Material Symbols Rounded -->
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Bangers&family=Bebas+Neue&family=Bricolage+Grotesque:wght@600;800&family=Comic+Neue:wght@700&family=DM+Sans:wght@500;700;900&family=Fredoka:wght@600;700&family=Inclusive+Sans:ital@0;1&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Luckiest+Guy&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,700;1,700&family=Plus+Jakarta+Sans:wght@500;700;800&family=Rubik+Bubbles&family=Space+Grotesk:wght@500;700&family=Special+Elite&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Bangers&family=Bebas+Neue&family=Bricolage+Grotesque:wght@600;800&family=Comic+Neue:wght@700&family=DM+Sans:wght@500;700;900&family=Fredoka:wght@600;700&family=Inclusive+Sans:ital@0;1&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Luckiest+Guy&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,700;1,700&family=Plus+Jakarta+Sans:wght@500;700;800&family=Rubik+Bubbles&family=Space+Grotesk:wght@500;700&family=Special+Elite&family=Syne:wght@700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+<noscript><link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Bangers&family=Bebas+Neue&family=Bricolage+Grotesque:wght@600;800&family=Comic+Neue:wght@700&family=DM+Sans:wght@500;700;900&family=Fredoka:wght@600;700&family=Inclusive+Sans:ital@0;1&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Luckiest+Guy&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,700;1,700&family=Plus+Jakarta+Sans:wght@500;700;800&family=Rubik+Bubbles&family=Space+Grotesk:wght@500;700&family=Special+Elite&family=Syne:wght@700;800&display=swap" rel="stylesheet" /></noscript>
 <style>
 :root {
   color-scheme: dark;
@@ -55,7 +56,7 @@
   --line2: rgba(255,255,255,.24);
   --ink: #ffffff;
   --ink2: rgba(255,255,255,.68);
-  --muted: rgba(255,255,255,.42);
+  --muted: rgba(255,255,255,.62);
   --accent: #ffffff;
   --accent-hover: #e5e5e5;
   --accent-soft: rgba(255,255,255,.12);
@@ -915,7 +916,7 @@ header {
     <section class="left">
       <div id="stageWrap" class="stage-wrap">
         <canvas id="cv" width="1280" height="720"></canvas>
-        <video id="video" playsinline></video>
+        <video id="video" playsinline><track kind="captions" srclang="en" label="Captions" /></video>
 
         <div class="stage-hud" style="justify-content:flex-end">
           <label id="replaceBtn" class="btn btn-xs replace-btn" for="file"><svg class="ico sm" viewBox="0 0 24 24"><path d="M12 15V4"/><path d="m8 8 4-4 4 4"/><path d="M5 18h14"/></svg><span id="replaceLabel">Upload video</span></label>
