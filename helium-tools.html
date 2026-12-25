@@ -2573,8 +2573,8 @@ header {
           if (cancelled) return;
 
           const cleanTok = (s) => (s || '')
-            .replace(/<\|[^|]*\|>/g, '')
-            .replace(/[\u200B-\u200F\uFEFF]/g, '')
+            .replace(/<\\|[^|]*\\|>/g, '')
+            .replace(/[\\u200B-\\u200F\\uFEFF]/g, '')
             .normalize('NFC')
             .trim();
 
