@@ -101,6 +101,18 @@ Upload **[heliumtools-pages.zip](heliumtools-pages.zip)** (or connect this repo 
 
 ---
 
+## Guides
+
+- **Auto-CAPS on loud speech (OFF by default):** Right sidebar → **More options** (above **Transcribe**) → toggle **Loud = CAPS**.
+- **Arabic / Darija / RTL:** Pick **Arabic** in the language dropdown (handles MSA, Darija, Egyptian, and Levantine) and choose an Arabic font (**Alexandria**, **Lalezar**, **Changa**, **IBM Plex Sans Arabic**, **Readex Pro**, **Cairo**, **Tajawal**, **El Messiri**, **Aref Ruqaa**).
+- **Edit words inline:** Double-click any caption word directly on the preview canvas (`Enter` to save, `Esc` to cancel).
+- **Custom style & custom font:** In the **Style** tab, click **`+ Font`** to load a local `.ttf`/`.otf`/`.woff2` font, or expand **Custom style** to configure fill, gradient, outline, stroke width, pill background, and **Copy code**.
+- **Share preset link:** Open **Export** → click **Share preset link** to copy a `#preset=...` URL anyone can open.
+- **Audio & `.zip` support:** Upload video, audio (`.mp3`, `.wav`, `.m4a`, `.aac`, `.ogg`, `.flac`, `.opus`, `.weba`), or a `.zip` containing media (unzipped locally).
+- **Free disk space:** Open **More options** → **Delete cached models**.
+
+---
+
 ## License
 
 Released under the [MIT License](LICENSE) - © 2026 [UCursor](https://github.com/UCursor).

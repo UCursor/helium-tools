@@ -33,7 +33,7 @@
     "100% local in-browser Whisper transcription (Tiny, Base, Small, Large v3 Turbo)",
     "Free for personal and commercial use under the MIT License",
     "Arabic (incl. Darija/Egyptian/Levantine) and RTL support with 9 Arabic fonts",
-    "Auto-correct for English and Arabic plus automatic CAPS on loud speech",
+    "Auto-correct for English and Arabic plus optional CAPS on loud speech (off by default)",
     "31 caption styles, custom style builder with JSON export, and custom font upload",
     "14 In/Out animations with hover preview and word-by-word reveal",
     "Supports video, audio, and local .zip extraction",
@@ -47,6 +47,54 @@
     "price": "0",
     "priceCurrency": "USD"
   }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Is Helium Tools free for commercial and personal use?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. Helium Tools is 100% free and open source under the MIT License for both personal and commercial use, with no uploads, no accounts, and no watermarks."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I disable or enable CAPS on loud/screamed words?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Auto-CAPS on loud speech is OFF by default. To turn it on or off, open the right sidebar, click More options above the Transcribe button, and toggle the Loud = CAPS checkbox before transcribing."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I transcribe Arabic or Darija audio?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Select Arabic in the language dropdown (it covers MSA, Darija, Egyptian, and Levantine Arabic with full RTL rendering). Pick an Arabic font such as Alexandria, Lalezar, Changa, IBM Plex Sans Arabic, Readex Pro, Cairo, or Tajawal in the Style tab."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I edit a word or create and share a custom caption style?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Double-click any word directly on the video preview canvas to edit it inline. To make a custom style, open Style > Custom style (below Font) to configure fill, gradient, outline, stroke width, and pill background, then click Apply or Copy code. To share a full preset link, open Export > Share preset link."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "How do I delete downloaded Whisper models?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Open More options above the Transcribe button in the right sidebar and click Delete cached models to free browser cache storage."
+      }
+    }
+  ]
 }
 </script>
 <link rel="icon" type="image/png" href="data:image/png;base64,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" />
@@ -1298,7 +1346,7 @@ header {
                 <option value="translate">Task: Translate to English</option>
               </select>
               <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink2);cursor:pointer;padding:0 4px">
-                <input id="txAutoCaps" type="checkbox" checked />
+                <input id="txAutoCaps" type="checkbox" />
                 Loud = CAPS
               </label>
             </div>
@@ -2956,7 +3004,7 @@ header {
               return true;
             });
 
-          if (autoCaps !== false) {
+          if (autoCaps === true) {
             const calcLoudness = (sSec, eSec) => {
               const a = Math.max(0, Math.floor(sSec * SR));
               const b = Math.min(audio.length, Math.max(a + 1, Math.ceil(eSec * SR)));
@@ -3148,7 +3196,7 @@ header {
       const devicePref = $('txDevice') ? $('txDevice').value : 'wasm';
       const chunkSec = $('txChunk') ? Number($('txChunk').value) : 15;
       const task = $('txTask') ? $('txTask').value : 'transcribe';
-      const autoCaps = $('txAutoCaps') ? $('txAutoCaps').checked : true;
+      const autoCaps = $('txAutoCaps') ? $('txAutoCaps').checked : false;
       let fallbackAudio = audio.slice();
       let triedFallback = false;
 

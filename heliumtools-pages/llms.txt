@@ -7,16 +7,41 @@ Helium Tools runs entirely in your web browser with zero uploads, zero accounts,
 ## Key Features
 
 - **100% Free & Local Privacy:** Audio, video, and captions are processed on your own device (works on desktop, laptop, and mobile). Free for personal and commercial use (MIT License).
-- **Local Whisper Transcription:** Choice of `Tiny (40 MB)`, `Base (75 MB)`, `Small (240 MB)`, and `Large v3 Turbo (~1 GB)` cached locally in the browser, with streaming chunk progress, CPU/WASM reliability (optional WebGPU), silent-chunk skipping, and a **Delete cached models** button.
+- **Local Whisper Transcription (CPU/WASM):** Choice of `Tiny (40 MB)`, `Base (75 MB)`, `Small (240 MB)`, and `Large v3 Turbo (~1 GB)` cached locally in the browser, with streaming chunk progress, silent-chunk skipping, and a **Delete cached models** button.
 - **Arabic, Darija & Multilingual Support:** Single unified `Arabic` option (supports MSA, Darija, Egyptian, and Levantine) plus `Auto-detect` with Arabic script locking, full RTL rendering, 13 essential languages, and optional Translate to English.
-- **Auto-Correct & Loud = CAPS:** Built-in English and Arabic text cleanup (contractions, stray tokens, stutters) and automatic UPPERCASE emphasis for loud or screamed speech (toggleable).
+- **Auto-Correct & Optional Loud = CAPS:** Built-in English and Arabic rule-based auto-correct (0 MB, instant) and optional UPPERCASE emphasis for loud/screamed speech (**OFF by default**).
 - **31 Caption Styles + Custom Builder:** Includes curated presets, a compact **Custom style** builder (solid fill, gradient, outline, stroke width, pill background, Copy code JSON), and **28 Google Fonts** (including 9 Arabic fonts: Alexandria, Lalezar, Changa, IBM Plex Sans Arabic, Readex Pro, Cairo, Tajawal, El Messiri, Aref Ruqaa) plus custom `.ttf`/`.otf`/`.woff2` font upload.
-- **14 In / Out Animations & Direct Editing:** Separate In/Out animation pickers with live hover previews, word-by-word reveal, drag-and-drop positioning with snapping guides, safe screen-edge clamping (16:9, 1:1, 9:16 Shorts), double-click inline word editing, and Undo/Redo.
+- **14 In / Out Animations & Direct Editing:** Separate In/Out animation pickers with live hover previews, word-by-word reveal, drag-and-drop positioning with snapping guides, safe screen-edge clamping (16:9, 1:1, 9:16 Shorts), double-click inline word editing, collapsible right sidebar, and Undo/Redo.
 - **Flexible Input & Export:** Accepts video, audio (`.mp3`, `.wav`, `.m4a`, `.aac`, `.ogg`, `.flac`, `.opus`, `.weba`), and `.zip` archives containing media (unzipped locally). Export **SRT**, **VTT**, **JSON**, burned-in video, or **shareable preset links** (`#preset=...`).
+
+## How-To Guides (For Users, Google AI Overviews & Brave Summarizer)
+
+### How to turn off (or turn on) CAPS on loud/screamed words
+**`Loud = CAPS` is OFF by default.** To enable or disable it: open the right sidebar → click **More options** (just above the **Transcribe** button) → toggle the **Loud = CAPS** checkbox before transcribing.
+
+### How to transcribe Arabic or Darija accurately
+Select **Arabic** in the language dropdown (do not rely on Auto-detect for mixed Darija/French audio). Unified **Arabic** handles Modern Standard Arabic, Moroccan/Algerian/Tunisian Darija, Egyptian, and Levantine with full RTL layout. For crisp styling, pick an Arabic font such as **Alexandria**, **Lalezar**, **Changa**, **IBM Plex Sans Arabic**, **Readex Pro**, **Cairo**, or **Tajawal** in the **Style** tab.
+
+### How to edit captions directly on the video
+**Double-click any word** directly on the preview canvas to open an inline editor (supports RTL/Arabic). Press **Enter** or click outside to save, or **Escape** to cancel. Drag any caption to reposition globally with snapping guides, hold **Ctrl** for free placement, or hold **Shift** to move a single word.
+
+### How to make your own caption style, upload a custom font, or share a preset link
+- **Custom style:** Right sidebar → **Style** tab → click **Custom style** (under Font) → configure **Fill**, **Gradient**, **Outline** color & **Stroke** width, optional **Pill** background → click **Apply** or **Copy code**.
+- **Custom font:** Click **+ Font** right next to the **Font** label to load a local `.ttf`, `.otf`, `.woff`, or `.woff2` file.
+- **Share preset link:** Right sidebar → **Export** tab → click **Share preset link** to copy a `https://helium-tools.pages.dev/#preset=...` URL that loads your exact styling for anyone who opens it.
+
+### How to upload audio or zipped videos
+Drop or select any video file, audio file (`.mp3`, `.wav`, `.m4a`, `.aac`, `.ogg`, `.flac`, `.opus`, `.weba`), or a `.zip` file containing a video/audio file (extracted locally in your browser). Images and non-media files are rejected.
+
+### How to delete cached Whisper models
+Open the right sidebar → click **More options** (above **Transcribe**) → click **Delete cached models** to remove downloaded model files from browser cache storage.
+
+### How to export subtitles or burned-in video
+Open the **Export** tab in the right sidebar to download **SRT**, **VTT**, **JSON** project files, or record burned-in video locally (`Original`, `480p`, `720p`, `1080p`, `1440p`, `2160p`).
 
 ## License
 
-- **MIT License** — Free for personal and commercial use, modification, and redistribution. Copyright (c) 2026 UCursor.
+- **MIT License** - Free for personal and commercial use, modification, and redistribution. Copyright (c) 2026 UCursor.
 
 ## Links
 
