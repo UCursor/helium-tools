@@ -41,8 +41,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <!-- Curated Normal, Grotesk, Display, Playful & Mono Fonts + Google Material Symbols Rounded -->
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Bangers&family=Bebas+Neue&family=Bricolage+Grotesque:wght@600;800&family=Comic+Neue:wght@700&family=DM+Sans:wght@500;700;900&family=Fredoka:wght@600;700&family=Inclusive+Sans:ital@0;1&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Luckiest+Guy&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,700;1,700&family=Plus+Jakarta+Sans:wght@500;700;800&family=Rubik+Bubbles&family=Space+Grotesk:wght@500;700&family=Special+Elite&family=Syne:wght@700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
-<noscript><link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Bangers&family=Bebas+Neue&family=Bricolage+Grotesque:wght@600;800&family=Comic+Neue:wght@700&family=DM+Sans:wght@500;700;900&family=Fredoka:wght@600;700&family=Inclusive+Sans:ital@0;1&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Luckiest+Guy&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,700;1,700&family=Plus+Jakarta+Sans:wght@500;700;800&family=Rubik+Bubbles&family=Space+Grotesk:wght@500;700&family=Special+Elite&family=Syne:wght@700;800&display=swap" rel="stylesheet" /></noscript>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Almarai:wght@700;800&family=Amiri:wght@700&family=Anton&family=Archivo+Black&family=Bangers&family=Bebas+Neue&family=Bricolage+Grotesque:wght@600;800&family=Cairo:wght@600;700;800;900&family=Comic+Neue:wght@700&family=DM+Sans:wght@500;700;900&family=Fredoka:wght@600;700&family=Inclusive+Sans:ital@0;1&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Luckiest+Guy&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,700;1,700&family=Plus+Jakarta+Sans:wght@500;700;800&family=Rubik+Bubbles&family=Space+Grotesk:wght@500;700&family=Special+Elite&family=Syne:wght@700;800&family=Tajawal:wght@500;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+<noscript><link href="https://fonts.googleapis.com/css2?family=Almarai:wght@700;800&family=Amiri:wght@700&family=Anton&family=Archivo+Black&family=Bangers&family=Bebas+Neue&family=Bricolage+Grotesque:wght@600;800&family=Cairo:wght@600;700;800;900&family=Comic+Neue:wght@700&family=DM+Sans:wght@500;700;900&family=Fredoka:wght@600;700&family=Inclusive+Sans:ital@0;1&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Luckiest+Guy&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,700;1,700&family=Plus+Jakarta+Sans:wght@500;700;800&family=Rubik+Bubbles&family=Space+Grotesk:wght@500;700&family=Special+Elite&family=Syne:wght@700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet" /></noscript>
 <style>
 :root {
   color-scheme: dark;
@@ -1039,9 +1039,33 @@ header {
 
           <div class="sec">
             <div class="field">
-              <div class="field-label"><span>Font</span></div>
+              <div class="field-label">
+                <span>Font</span>
+                <label for="customFontIn" class="btn btn-ghost btn-xs" style="height:22px;padding:0 7px;font-size:10.5px;border:1px solid var(--line);cursor:pointer">+ Font</label>
+                <input id="customFontIn" type="file" accept=".ttf,.otf,.woff,.woff2" hidden />
+              </div>
               <select id="fontSel" aria-label="Caption font"></select>
             </div>
+            <details id="customStyleBox" style="margin-top:8px;font-size:11.5px;color:var(--ink2)">
+              <summary style="cursor:pointer;user-select:none;color:var(--muted);padding:2px 0">Custom style</summary>
+              <div style="display:flex;flex-direction:column;gap:7px;padding-top:7px">
+                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;align-items:center">
+                  <label style="display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--muted)">Fill<input id="csFill" type="color" value="#ffffff" style="width:100%;height:26px;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer" /></label>
+                  <label style="display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--muted)">Grad<input id="csGrad" type="color" value="#6bb0ff" style="width:100%;height:26px;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer" /></label>
+                  <label style="display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--muted)">Outline<input id="csStroke" type="color" value="#000000" style="width:100%;height:26px;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer" /></label>
+                  <label style="display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--muted)">Pill<input id="csPill" type="color" value="#000000" style="width:100%;height:26px;border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer" /></label>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;font-size:10.5px;color:var(--muted)">
+                  <label style="display:flex;align-items:center;gap:4px;cursor:pointer"><input id="csUseGrad" type="checkbox" />Gradient</label>
+                  <label style="display:flex;align-items:center;gap:4px;cursor:pointer"><input id="csUsePill" type="checkbox" />Pill</label>
+                  <label style="display:flex;align-items:center;gap:4px;flex:1">Stroke<input id="csSw" type="range" min="0" max="16" value="8" style="flex:1" /></label>
+                </div>
+                <div class="two-col">
+                  <button id="csApply" type="button" class="btn btn-xs" style="justify-content:center">Apply</button>
+                  <button id="csCopy" type="button" class="btn btn-ghost btn-xs" style="justify-content:center;border:1px solid var(--line)">Copy code</button>
+                </div>
+              </div>
+            </details>
           </div>
 
           <div class="sec">
@@ -1225,29 +1249,18 @@ header {
           </select>
           <select id="lang" aria-label="Audio language">
             <option value="auto" selected>Auto-detect</option>
-            <option value="darija">Darija (Maghrebi)</option>
             <option value="arabic">Arabic</option>
             <option value="english">English</option>
-            <option value="arabic-eg">Egyptian Arabic</option>
-            <option value="arabic-lev">Levantine Arabic</option>
             <option value="french">French</option>
             <option value="spanish">Spanish</option>
             <option value="german">German</option>
             <option value="portuguese">Portuguese</option>
-            <option value="italian">Italian</option>
-            <option value="dutch">Dutch</option>
-            <option value="polish">Polish</option>
-            <option value="ukrainian">Ukrainian</option>
+            <option value="turkish">Turkish</option>
             <option value="japanese">Japanese</option>
             <option value="korean">Korean</option>
             <option value="chinese">Chinese</option>
             <option value="hindi">Hindi</option>
-            <option value="urdu">Urdu</option>
-            <option value="persian">Persian</option>
-            <option value="indonesian">Indonesian</option>
             <option value="russian">Russian</option>
-            <option value="turkish">Turkish</option>
-            <option value="swahili">Swahili</option>
           </select>
         </div>
         <div id="txModelWarn" role="alert" hidden style="font-size:11px;line-height:1.35;color:#ffd8a8;background:rgba(255,170,60,.12);border:1px solid rgba(255,170,60,.32);border-radius:8px;padding:7px 9px">
@@ -1348,7 +1361,11 @@ header {
     { label: 'Comic Neue (Playful)', value: "'Comic Neue', cursive" },
     { label: 'Playfair Display (Serif)', value: "'Playfair Display', Georgia, serif" },
     { label: 'JetBrains Mono (Mono)', value: "'JetBrains Mono', monospace" },
-    { label: 'Special Elite (Typewriter)', value: "'Special Elite', monospace" }
+    { label: 'Special Elite (Typewriter)', value: "'Special Elite', monospace" },
+    { label: 'Cairo (Arabic Clean)', value: "'Cairo', 'Inter', sans-serif" },
+    { label: 'Tajawal (Arabic Minimal)', value: "'Tajawal', 'Inter', sans-serif" },
+    { label: 'Almarai (Arabic Bold)', value: "'Almarai', 'Inter', sans-serif" },
+    { label: 'Amiri (Arabic Serif)', value: "'Amiri', Georgia, serif" }
   ];
 
   // --- EXACT 31 Style Recipes ('murdered' renamed to 'minded') ---
@@ -1520,6 +1537,70 @@ header {
         setTimeout(() => toast('Loaded shared caption preset'), 300);
       }
     } catch {}
+  }
+
+  if ($('customFontIn')) {
+    $('customFontIn').onchange = async (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        const fam = (file.name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9 _-]/g, '') || 'CustomFont').trim();
+        const buf = await file.arrayBuffer();
+        const ff = new FontFace(fam, buf);
+        await ff.load();
+        document.fonts.add(ff);
+        const val = "'" + fam + "', sans-serif";
+        if (!FONTS.some(f => f.value === val)) {
+          FONTS.push({ label: fam + ' (Custom)', value: val });
+          const opt = document.createElement('option');
+          opt.value = val;
+          opt.textContent = fam + ' (Custom)';
+          $('fontSel').appendChild(opt);
+        }
+        state.defFont = val;
+        $('fontSel').value = val;
+        onChange();
+        toast('Loaded font: ' + fam);
+      } catch {
+        toast('Could not load font file', true);
+      }
+    };
+  }
+
+  function buildCustomStyleRecipe() {
+    const useGrad = $('csUseGrad').checked;
+    const usePill = $('csUsePill').checked;
+    return {
+      cat: 'Custom',
+      fill: $('csFill').value,
+      fillGrad: useGrad ? [[0, $('csFill').value], [1, $('csGrad').value]] : null,
+      stroke: $('csStroke').value,
+      sw: Number($('csSw').value) || 0,
+      pill: usePill ? $('csPill').value : null,
+      font: state.defFont || CAP_FONT
+    };
+  }
+  if ($('csApply')) {
+    $('csApply').onclick = () => {
+      S['Custom'] = makePreset('Custom', buildCustomStyleRecipe());
+      if (!STYLE_KEYS.includes('Custom')) STYLE_KEYS.unshift('Custom');
+      state.defStyle = 'Custom';
+      buildStyleGrid();
+      onChange();
+      toast('Applied custom style');
+    };
+  }
+  if ($('csCopy')) {
+    $('csCopy').onclick = async () => {
+      const code = JSON.stringify(buildCustomStyleRecipe(), null, 2);
+      try {
+        await navigator.clipboard.writeText(code);
+        toast('Copied style code');
+      } catch {
+        toast('Could not copy style code', true);
+      }
+    };
   }
 
   if ($('sharePreset')) {
@@ -1839,7 +1920,7 @@ header {
 
   function drawCaptionGroup(ctx, g, t, W, H, recordBoxes = false, isStaticPreview = false) {
     const ref = H > W ? W * 1.15 : Math.min(W, H);
-    const fs = ref * (state.size / 100);
+    let fs = ref * (state.size / 100);
     const trackPx = state.track * (Math.min(W, H) / 720);
 
     const sourceWords = (state.revealMode === 'word' && !isStaticPreview)
@@ -1847,15 +1928,23 @@ header {
       : g;
     if (!sourceWords.length) return;
 
-    const items = sourceWords.map(w => {
+    const measureItems = (curFs) => sourceWords.map(w => {
       const s = S[styleOf(w)] || S.normal;
       const text = applyCase(w.t, s);
-      const font = fontSpecFor(w, s, fs);
+      const font = fontSpecFor(w, s, curFs);
       ctx.font = font;
-      const totalTrack = trackPx + (s.ls || 0) * (fs / 64);
-      const wd = measureWordText(ctx, text, totalTrack) + fs * (s.pill ? 0.62 : 0.16);
+      const totalTrack = trackPx + (s.ls || 0) * (curFs / 64);
+      const wd = measureWordText(ctx, text, totalTrack) + curFs * (s.pill ? 0.62 : 0.16);
       return { w, s, text, font, wd };
     });
+
+    let items = measureItems(fs);
+    // Prevent wide single words from clipping horizontally off-screen
+    const maxWd = Math.max(0, ...items.map(it => it.wd));
+    if (maxWd > W * 0.88 && maxWd > 0) {
+      fs = Math.max(14, fs * ((W * 0.88) / maxWd));
+      items = measureItems(fs);
+    }
 
     const lines = [[]];
     let len = 0;
@@ -1866,21 +1955,25 @@ header {
       len += it.wd + gapX;
     }
 
-    const baseCX = W * (state.posX / 100);
-    const baseCY = H * (state.posY / 100);
+    const blockHalfH = (lines.length * fs * 1.48) / 2;
+    const maxLineW = Math.max(0, ...lines.map(l => l.reduce((a, b) => a + b.wd, 0) + gapX * Math.max(0, l.length - 1)));
+    const padX = W * 0.04;
+    const padY = H * 0.04;
+    const baseCX = Math.max(padX + maxLineW / 2, Math.min(W - padX - maxLineW / 2, W * (state.posX / 100)));
+    const baseCY = Math.max(padY + blockHalfH, Math.min(H - padY - blockHalfH, H * (state.posY / 100)));
     const capEnd = g[g.length - 1].e + 0.22;
 
     lines.forEach((line, li) => {
       const total = line.reduce((a, b) => a + b.wd, 0) + gapX * (line.length - 1);
       const rtl = /[\u0590-\u05FF\u0600-\u06FF\u0700-\u074F\u0750-\u077F\u0780-\u07BF\u07C0-\u07FF\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(line.map(it => it.text).join(' '));
-      let px = baseCX - total / 2;
+      let px = Math.max(padX, Math.min(W - padX - total, baseCX - total / 2));
       const baseLineY = baseCY + (li - (lines.length - 1) / 2) * fs * 1.48;
 
       for (const it of (rtl ? [...line].reverse() : line)) {
         const ox = (it.w.ox || 0) * W / 100;
         const oy = (it.w.oy || 0) * H / 100;
-        const wx = px + it.wd / 2 + ox;
-        const wy = baseLineY + oy;
+        const wx = Math.max(padX + it.wd / 2, Math.min(W - padX - it.wd / 2, px + it.wd / 2 + ox));
+        const wy = Math.max(padY + fs * 0.65, Math.min(H - padY - fs * 0.65, baseLineY + oy));
         const isActive = t >= it.w.s && t < it.w.e;
 
         if (recordBoxes) {
@@ -2746,11 +2839,23 @@ header {
           const out = await cachedAsr(chunkView, opts);
           if (cancelled) return;
 
-          const cleanTok = (s) => (s || '')
-            .replace(/<\\|[^|]*\\|>/g, '')
-            .replace(/[\\u200B-\\u200F\\uFEFF]/g, '')
-            .normalize('NFC')
-            .trim();
+          const enFix = {
+            im: "I'm", dont: "don't", cant: "can't", wont: "won't",
+            didnt: "didn't", doesnt: "doesn't", isnt: "isn't", wasnt: "wasn't",
+            ive: "I've", youre: "you're", theyre: "they're", thats: "that's",
+            whats: "what's", lets: "let's", theres: "there's", i: 'I'
+          };
+          const cleanTok = (s) => {
+            let t = (s || '')
+              .replace(/<\\|[^|]*\\|>/g, '')
+              .replace(/[\\u200B-\\u200F\\uFEFF\\u0640]/g, '')
+              .replace(/[.,]{2,}/g, m => m[0])
+              .normalize('NFC')
+              .trim();
+            const low = t.toLowerCase();
+            if (enFix[low]) t = enFix[low];
+            return t;
+          };
 
           let chunkWords = (out.chunks || [])
             .map(c => ({
@@ -2775,9 +2880,16 @@ header {
             const joined = chunkWords.map(w => w.t).join(' ');
             if (/[\\u0600-\\u06FF]/.test(joined)) autoLockedLang = 'arabic';
           }
-          // Seam dedupe: skip words overlapping the already emitted previous chunk end
+          // Seam dedupe + consecutive stutter dedupe
           const lastEnd = allWords.length ? allWords[allWords.length - 1].e - 0.14 : -1;
-          const fresh = ci === 0 ? chunkWords : chunkWords.filter(w => w.s >= lastEnd);
+          const prevTok = allWords.length ? allWords[allWords.length - 1].t.toLowerCase() : '';
+          const fresh = (ci === 0 ? chunkWords : chunkWords.filter(w => w.s >= lastEnd))
+            .filter((w, i, arr) => {
+              const cur = w.t.toLowerCase();
+              if (i === 0 && cur === prevTok) return false;
+              if (i > 0 && cur === arr[i - 1].t.toLowerCase()) return false;
+              return true;
+            });
 
           if (autoCaps !== false) {
             const calcLoudness = (sSec, eSec) => {
