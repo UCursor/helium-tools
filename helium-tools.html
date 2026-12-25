@@ -1271,9 +1271,8 @@ header {
           <div style="display:flex;flex-direction:column;gap:7px;padding-top:6px">
             <div class="tx-row">
               <select id="txDevice" aria-label="Compute engine">
-                <option value="auto" selected>Engine: Auto (GPU/CPU)</option>
-                <option value="webgpu">Engine: WebGPU (fast)</option>
-                <option value="wasm">Engine: WASM (CPU)</option>
+                <option value="wasm" selected>Engine: CPU (reliable)</option>
+                <option value="webgpu">Engine: WebGPU (experimental)</option>
               </select>
               <select id="txChunk" aria-label="Chunk length">
                 <option value="10">Chunks: 10s (fastest)</option>
@@ -2732,11 +2731,8 @@ header {
           }
         } catch {}
 
-        let useDevice = 'wasm';
-        if (devicePref === 'webgpu') useDevice = 'webgpu';
-        else if (devicePref === 'auto' && !isLarge && await hasWebGpu()) useDevice = 'webgpu';
-
-        // Use q8 everywhere: q4 corrupts Whisper decoder logits and causes multilingual garbage loops!
+        // Default to CPU (WASM) with q8: WebGPU stalls/hangs in Chrome/Edge on transformers.js@3.7.2
+        let useDevice = devicePref === 'webgpu' ? 'webgpu' : 'wasm';
         const dtype = 'q8';
         const key = model + '|' + useDevice + '|' + dtype;
         let activeBackend = useDevice === 'webgpu' ? 'GPU' : 'CPU';
@@ -3106,7 +3102,7 @@ header {
       const audio = await decodeTo16kMonoMobileSafe(fileToTx);
       const model = $('model').value;
       const language = $('lang').value;
-      const devicePref = $('txDevice') ? $('txDevice').value : 'auto';
+      const devicePref = $('txDevice') ? $('txDevice').value : 'wasm';
       const chunkSec = $('txChunk') ? Number($('txChunk').value) : 15;
       const task = $('txTask') ? $('txTask').value : 'transcribe';
       const autoCaps = $('txAutoCaps') ? $('txAutoCaps').checked : true;
