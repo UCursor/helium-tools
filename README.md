@@ -17,6 +17,10 @@
   <a href="LICENSE">MIT License</a>
 </p>
 
+<p align="center">
+  <img src="assets/previews/studio-desktop.png" alt="Helium Tools Studio Preview" width="100%" />
+</p>
+
 ---
 
 ## Highlights
