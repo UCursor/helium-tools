@@ -903,6 +903,7 @@ header {
       <span id="fileName" class="file-name empty" title="No file loaded">No video loaded</span>
     </div>
     <div class="h-right">
+      <button id="hdrAgents" class="btn btn-ghost" title="Copy prompt for AI agents" style="background:rgba(87,95,255,.16);border:1px solid rgba(107,176,255,.38);color:#e6f0ff;gap:6px"><svg class="ico sm" viewBox="0 0 24 24" style="color:#8ec5ff"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"/></svg>For agents</button>
       <button id="hdrUpload" class="btn btn-ghost" title="Upload video"><svg class="ico sm" viewBox="0 0 24 24"><path d="M12 15V4"/><path d="m8 8 4-4 4 4"/><path d="M5 18h14"/></svg>Upload</button>
       <button id="hdrCopy" class="btn btn-ghost btn-icon" title="Copy raw captions"><svg class="ico sm" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
       <button id="undoBtn" class="btn btn-ghost btn-icon" title="Undo (Ctrl+Z)" disabled><svg class="ico" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
@@ -2555,6 +2556,103 @@ header {
   }
   $('cancelRun').onclick = () => { stopWorker(); updateTxSegments(0, 'Cancelled', ''); };
 
+  const AGENT_PROMPT = [
+    'Use Helium Tools (free, 100% local in-browser auto captions studio) to caption my video locally.',
+    '- Live studio: https://helium-tools.pages.dev/',
+    '- Repo & source: https://github.com/UCursor/helium-tools',
+    '- LLM guide: https://helium-tools.pages.dev/llms.txt',
+    'To run locally: serve `helium-tools.html` (e.g. `npx serve .`) or run `npm ci && npm run dev`.',
+    'Supports Whisper auto-detect (incl. Arabic/Darija/RTL), auto-CAPS on loud/screamed words, 31 styles, 14 animations, double-click inline editing, and SRT/VTT/JSON/video export.'
+  ].join('\n');
+  const hdrAgents = $('hdrAgents');
+  if (hdrAgents) {
+    hdrAgents.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(AGENT_PROMPT);
+        toast('Copied prompt for AI agents');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = AGENT_PROMPT;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        toast('Copied prompt for AI agents');
+      }
+    };
+  }
+
+  async function decodeTo16kMonoMobileSafe(file) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) throw new Error('Web Audio API is not supported in this browser.');
+    let ctx;
+    try {
+      ctx = new AC({ sampleRate: 16000 });
+    } catch {
+      ctx = new AC();
+    }
+    try {
+      if (ctx.state === 'suspended') { try { await ctx.resume(); } catch {} }
+      const rawBuf = await file.arrayBuffer();
+      const decoded = await ctx.decodeAudioData(rawBuf.slice(0));
+      if (!decoded || decoded.length === 0) throw new Error('No readable audio track found in this file.');
+      if (decoded.sampleRate === 16000 && decoded.numberOfChannels === 1) {
+        return decoded.getChannelData(0).slice();
+      }
+      const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      const targetLen = Math.max(1, Math.ceil(decoded.duration * 16000));
+      if (OAC) {
+        const off = new OAC(1, targetLen, 16000);
+        const src = off.createBufferSource();
+        src.buffer = decoded;
+        src.connect(off.destination);
+        src.start(0);
+        const rendered = await off.startRendering();
+        return rendered.getChannelData(0).slice();
+      }
+      // Manual linear mixdown fallback
+      const out = new Float32Array(targetLen);
+      const ratio = decoded.sampleRate / 16000;
+      for (let k = 0; k < decoded.numberOfChannels; k++) {
+        const ch = decoded.getChannelData(k);
+        for (let i = 0; i < targetLen; i++) {
+          out[i] += (ch[Math.min(ch.length - 1, Math.floor(i * ratio))] || 0) / decoded.numberOfChannels;
+        }
+      }
+      return out;
+    } finally {
+      try { await ctx.close(); } catch {}
+    }
+  }
+
+  async function runMainThreadFallback(audio, model, language) {
+    updateTxSegments(0.08, 'Loading model…', '', true);
+    const { pipeline } = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2');
+    const asr = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-' + model + '_timestamped', {
+      device: 'wasm', dtype: 'q8'
+    });
+    updateTxSegments(0.45, 'Transcribing…', '', true);
+    const langAlias = { darija: 'arabic', 'arabic-eg': 'arabic', 'arabic-lev': 'arabic' };
+    const resolvedLang = (language && language !== 'auto') ? (langAlias[language] || language) : null;
+    const opts = { return_timestamps: 'word', task: 'transcribe', condition_on_previous_text: false, no_repeat_ngram_size: 3 };
+    if (resolvedLang) opts.language = resolvedLang;
+    const out = await asr(audio, opts);
+    const words = (out.chunks || [])
+      .map(c => ({
+        t: (c.text || '').replace(/<\|[^|]*\|>/g, '').replace(/[\u200B-\u200F\uFEFF]/g, '').normalize('NFC').trim(),
+        s: Number((c.timestamp?.[0] ?? 0).toFixed(2)),
+        e: Number((c.timestamp?.[1] ?? ((c.timestamp?.[0] ?? 0) + 0.35)).toFixed(2))
+      }))
+      .filter(w => w.t && !/^[\[(].*[\])]$/.test(w.t));
+    state.words = words;
+    sortWords();
+    onChange(true);
+    const secs = Math.max(1, Math.round((Date.now() - txStartTime) / 1000));
+    stopWorker();
+    updateTxSegments(1, `Done in ${secs}s`, `${words.length} words`);
+    toast(`Transcribed ${words.length} words`);
+  }
+
   $('run').onclick = async () => {
     if (!loadedFile || transcribing) return;
     transcribing = true;
@@ -2564,43 +2662,55 @@ header {
 
     try {
       updateTxSegments(0.02, 'Reading audio…', '', true);
-      const ctx = new AudioContext({ sampleRate: 16000 });
-      const buf = await ctx.decodeAudioData(await loadedFile.arrayBuffer());
-      await ctx.close();
-      const audio = new Float32Array(buf.length);
-      for (let k = 0; k < buf.numberOfChannels; k++) {
-        const ch = buf.getChannelData(k);
-        for (let i = 0; i < buf.length; i++) audio[i] += ch[i] / buf.numberOfChannels;
-      }
+      const audio = await decodeTo16kMonoMobileSafe(loadedFile);
+      const model = $('model').value;
+      const language = $('lang').value;
+      const fallbackAudio = audio.slice();
+      let triedFallback = false;
 
-      const blobUrl = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' }));
-      worker = new Worker(blobUrl, { type: 'module' });
-      URL.revokeObjectURL(blobUrl);
-
-      worker.onmessage = e => {
-        const m = e.data;
-        if (m.type === 'stage') {
-          updateTxSegments(m.frac, m.text, m.stat || '', Boolean(m.pulse));
-        } else if (m.type === 'chunk') {
-          state.words = m.words;
-          sortWords();
-          onChange(true);
-          updateTxSegments(0.28 + (m.ci / m.total) * 0.72, `Generated ${m.ci}/${m.total}`, `${m.words.length} words`, m.ci < m.total);
-        } else if (m.type === 'done') {
-          const secs = Math.max(1, Math.round((Date.now() - txStartTime) / 1000));
-          stopWorker();
-          updateTxSegments(1, `Done in ${secs}s`, `${m.count} words`);
-          toast(`Transcribed ${m.count} words`);
-        } else if (m.type === 'error') {
+      const tryFallback = async (reason) => {
+        if (triedFallback || !transcribing) return;
+        triedFallback = true;
+        try {
+          if (worker) { try { worker.terminate(); } catch {} worker = null; }
+          await runMainThreadFallback(fallbackAudio, model, language);
+        } catch (fe) {
           stopWorker();
           updateTxSegments(0, 'Failed', '');
-          toast(m.message || 'Transcription failed', true);
+          toast((fe && fe.message) || reason || 'Transcription failed on this browser', true);
         }
       };
-      worker.onerror = err => { stopWorker(); updateTxSegments(0, 'Error', ''); toast(err.message || 'Worker blocked', true); };
-      worker.postMessage({ type: 'start', audio, model: $('model').value, language: $('lang').value }, [audio.buffer]);
+
+      try {
+        const blobUrl = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' }));
+        worker = new Worker(blobUrl, { type: 'module' });
+        URL.revokeObjectURL(blobUrl);
+
+        worker.onmessage = e => {
+          const m = e.data;
+          if (m.type === 'stage') {
+            updateTxSegments(m.frac, m.text, m.stat || '', Boolean(m.pulse));
+          } else if (m.type === 'chunk') {
+            state.words = m.words;
+            sortWords();
+            onChange(true);
+            updateTxSegments(0.28 + (m.ci / m.total) * 0.72, `Generated ${m.ci}/${m.total}`, `${m.words.length} words`, m.ci < m.total);
+          } else if (m.type === 'done') {
+            const secs = Math.max(1, Math.round((Date.now() - txStartTime) / 1000));
+            stopWorker();
+            updateTxSegments(1, `Done in ${secs}s`, `${m.count} words`);
+            toast(`Transcribed ${m.count} words`);
+          } else if (m.type === 'error') {
+            tryFallback(m.message);
+          }
+        };
+        worker.onerror = err => { tryFallback(err && err.message ? err.message : 'Worker blocked'); };
+        worker.postMessage({ type: 'start', audio, model, language }, [audio.buffer]);
+      } catch (we) {
+        await tryFallback(we && we.message);
+      }
     } catch (err) {
-      stopWorker(); updateTxSegments(0, 'Audio error', ''); toast(err.message, true);
+      stopWorker(); updateTxSegments(0, 'Audio error', ''); toast(err && err.message ? err.message : 'Could not decode audio', true);
     }
   };
 
