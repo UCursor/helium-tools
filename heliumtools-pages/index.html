@@ -939,7 +939,7 @@ header {
             </div>
           </div>
         </div>
-        <input id="file" type="file" accept="video/*,audio/*" hidden />
+        <input id="file" type="file" accept="video/*,audio/*,.zip,application/zip,.mp3,.wav,.m4a,.aac,.ogg,.flac,.opus,.weba,.mp4,.mov,.webm,.mkv,.avi" hidden />
       </div>
 
       <!-- Upgraded Video Player Controls -->
@@ -2363,9 +2363,80 @@ header {
     v.play().catch(() => {});
   };
 
+  const MEDIA_EXT_RE = /\.(mp4|mov|webm|mkv|avi|m4v|3gp|mp3|wav|m4a|aac|ogg|flac|opus|weba|wma)$/i;
+  const ZIP_EXT_RE = /\.zip$/i;
+  function isSupportedMedia(f) {
+    if (!f) return false;
+    const type = (f.type || '').toLowerCase();
+    if (type.startsWith('video/') || type.startsWith('audio/')) return true;
+    return MEDIA_EXT_RE.test(f.name || '');
+  }
+  function isZipFile(f) {
+    if (!f) return false;
+    const type = (f.type || '').toLowerCase();
+    return type === 'application/zip' || type === 'application/x-zip-compressed' || ZIP_EXT_RE.test(f.name || '');
+  }
+
+  async function extractMediaFromZip(zipFile) {
+    const buf = new Uint8Array(await zipFile.arrayBuffer());
+    const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    let pos = 0;
+    while (pos + 30 <= buf.length) {
+      const sig = dv.getUint32(pos, true);
+      if (sig !== 0x04034b50) break;
+      const method = dv.getUint16(pos + 8, true);
+      const compSize = dv.getUint32(pos + 18, true);
+      const nameLen = dv.getUint16(pos + 26, true);
+      const extraLen = dv.getUint16(pos + 28, true);
+      const name = new TextDecoder().decode(buf.subarray(pos + 30, pos + 30 + nameLen));
+      const dataStart = pos + 30 + nameLen + extraLen;
+      const dataEnd = dataStart + compSize;
+      if (dataEnd > buf.length) break;
+      if (!name.startsWith('__MACOSX/') && !name.endsWith('/') && MEDIA_EXT_RE.test(name)) {
+        const raw = buf.subarray(dataStart, dataEnd);
+        let bytes;
+        if (method === 0) {
+          bytes = raw;
+        } else if (method === 8 && typeof DecompressionStream !== 'undefined') {
+          const ds = new DecompressionStream('deflate-raw');
+          const writer = ds.writable.getWriter();
+          writer.write(raw);
+          writer.close();
+          bytes = new Uint8Array(await new Response(ds.readable).arrayBuffer());
+        } else {
+          throw new Error('Zip compression format is not supported in this browser.');
+        }
+        const baseName = name.split('/').pop() || name;
+        const mime = /\.(mp3)$/i.test(baseName) ? 'audio/mpeg'
+          : /\.(wav)$/i.test(baseName) ? 'audio/wav'
+          : /\.(m4a|aac)$/i.test(baseName) ? 'audio/mp4'
+          : /\.(ogg|opus)$/i.test(baseName) ? 'audio/ogg'
+          : /\.(flac)$/i.test(baseName) ? 'audio/flac'
+          : /\.(webm|weba)$/i.test(baseName) ? 'video/webm'
+          : 'video/mp4';
+        return new File([bytes], baseName, { type: mime });
+      }
+      pos = dataEnd;
+    }
+    throw new Error('No video or audio file found inside the zip.');
+  }
+
   // File load + Drag & Drop
-  function loadFile(f) {
+  async function loadFile(f) {
     if (!f || exporting) return;
+    if (isZipFile(f)) {
+      try {
+        toast('Unzipping media...');
+        f = await extractMediaFromZip(f);
+      } catch (err) {
+        toast(err && err.message ? err.message : 'Could not unzip file. Must contain video or audio.', true);
+        return;
+      }
+    }
+    if (!isSupportedMedia(f)) {
+      toast('File must be a video or audio file.', true);
+      return;
+    }
     mediaName = f.name.replace(/\.\w+$/, '') || 'video';
     loadedFile = f;
     v.src = URL.createObjectURL(f);
